@@ -1,0 +1,273 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   ZOHO LEARN DESIGN SYSTEM — CSS VARIABLES
+   ============================================================ */
+:root {
+  --color-primary:    #1877F2;
+  --color-primary-h:  #1464D8;
+  --color-success:    #00C896;
+  --color-warning:    #FF6B35;
+  --color-danger:     #FF4444;
+  --color-bg:         #F5F7FA;
+  --color-card:       #FFFFFF;
+  --color-sidebar:    #1A2332;
+  --color-text:       #1A1A2E;
+  --color-muted:      #6B7280;
+  --color-border:     #E5E7EB;
+  --font-sans:        'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.dark {
+  --color-bg:      #0F1117;
+  --color-card:    #1A1D27;
+  --color-text:    #E2E8F0;
+  --color-muted:   #94A3B8;
+  --color-border:  #2D3748;
+}
+
+/* ============================================================
+   BASE STYLES
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { font-size: 14px; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+/* ============================================================
+   TYPOGRAPHY TOKENS
+   ============================================================ */
+.page-title    { font-size: 22px; font-weight: 700; color: var(--color-text); }
+.section-title { font-size: 16px; font-weight: 600; color: var(--color-text); }
+.card-title    { font-size: 15px; font-weight: 600; color: var(--color-text); }
+.body-text     { font-size: 14px; font-weight: 400; color: var(--color-text); }
+.label-text    { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-muted); }
+
+/* ============================================================
+   CARD COMPONENT
+   ============================================================ */
+@layer components {
+
+  .card {
+    @apply bg-white rounded-xl border border-[#E5E7EB] shadow-[0_1px_4px_rgba(0,0,0,0.06)] p-6;
+  }
+
+  .dark .card {
+    @apply bg-[#1A1D27] border-[#2D3748];
+  }
+
+  /* Zoho stat card with colored left border */
+  .stat-card {
+    @apply bg-white rounded-xl border border-[#E5E7EB] shadow-[0_1px_4px_rgba(0,0,0,0.06)] p-6 border-l-4;
+  }
+
+  .dark .stat-card {
+    @apply bg-[#1A1D27] border-[#2D3748] border-l-4;
+  }
+
+  /* ============================================================
+     BUTTON COMPONENTS
+     ============================================================ */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2
+           bg-[#1877F2] text-white text-sm font-medium
+           rounded-lg border border-transparent
+           hover:bg-[#1464D8] active:scale-[0.98]
+           transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2
+           bg-white text-[#374151] text-sm font-medium
+           rounded-lg border border-[#E5E7EB]
+           hover:bg-[#F5F7FA] active:scale-[0.98]
+           transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .dark .btn-secondary {
+    @apply bg-[#1A1D27] text-[#E2E8F0] border-[#2D3748] hover:bg-[#252a38];
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2
+           bg-[#FF4444] text-white text-sm font-medium
+           rounded-lg border border-transparent
+           hover:bg-red-600 active:scale-[0.98]
+           transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .btn-success {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2
+           bg-[#00C896] text-white text-sm font-medium
+           rounded-lg border border-transparent
+           hover:bg-emerald-600 active:scale-[0.98]
+           transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .btn-warning {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2
+           bg-[#FF6B35] text-white text-sm font-medium
+           rounded-lg border border-transparent
+           hover:bg-orange-600 active:scale-[0.98]
+           transition-all duration-150 disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  /* ============================================================
+     FORM INPUTS
+     ============================================================ */
+  .input-field {
+    @apply w-full px-4 py-2 bg-[#F5F7FA] border border-[#E5E7EB] rounded-lg text-sm
+           text-[#1A1A2E] placeholder-[#6B7280]
+           focus:outline-none focus:ring-2 focus:ring-[#1877F2]/20 focus:border-[#1877F2]
+           transition-all;
+  }
+
+  .dark .input-field {
+    @apply bg-[#252a38] border-[#2D3748] text-[#E2E8F0] focus:border-[#1877F2];
+  }
+
+  /* ============================================================
+     BADGE / CHIP COMPONENTS
+     ============================================================ */
+  .badge-blue   { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700; }
+  .badge-green  { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700; }
+  .badge-orange { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700; }
+  .badge-red    { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700; }
+  .badge-purple { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-700; }
+  .badge-grey   { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600; }
+
+  /* Progress bar colors */
+  .progress-green  { @apply bg-[#00C896]; }
+  .progress-orange { @apply bg-[#FF6B35]; }
+  .progress-red    { @apply bg-[#FF4444]; }
+  .progress-blue   { @apply bg-[#1877F2]; }
+}
+
+/* ============================================================
+   SKELETON LOADER ANIMATIONS
+   ============================================================ */
+@keyframes skeleton-shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #f0f4f8 25%, #e2e8f0 50%, #f0f4f8 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s infinite;
+  border-radius: 8px;
+}
+
+.dark .skeleton {
+  background: linear-gradient(90deg, #1e2332 25%, #252a38 50%, #1e2332 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s infinite;
+}
+
+/* ============================================================
+   SIDEBAR ACTIVE STATE
+   ============================================================ */
+.sidebar-active {
+  border-left: 3px solid #1877F2;
+  background-color: rgba(24, 119, 242, 0.1);
+  color: #1877F2;
+}
+
+.sidebar-item {
+  border-left: 3px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.sidebar-item:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* ============================================================
+   TOAST ANIMATIONS
+   ============================================================ */
+@keyframes toast-in {
+  from { transform: translateX(110%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+@keyframes toast-out {
+  from { transform: translateX(0);    opacity: 1; }
+  to   { transform: translateX(110%); opacity: 0; }
+}
+
+.toast-enter { animation: toast-in 0.3s ease forwards; }
+.toast-exit  { animation: toast-out 0.3s ease forwards; }
+
+/* ============================================================
+   LEARNING PATH TIMELINE
+   ============================================================ */
+.timeline-connector {
+  position: absolute;
+  left: 20px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #E5E7EB;
+  z-index: 0;
+}
+
+.dark .timeline-connector {
+  background: #2D3748;
+}
+
+.timeline-node-pulse {
+  animation: timeline-pulse 2s infinite;
+}
+
+@keyframes timeline-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(24, 119, 242, 0.4); }
+  50%       { box-shadow: 0 0 0 8px rgba(24, 119, 242, 0); }
+}
+
+/* ============================================================
+   CUSTOM SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #CBD5E0; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+/* ============================================================
+   MODAL BACKDROP
+   ============================================================ */
+.modal-backdrop {
+  animation: fade-in 0.2s ease;
+}
+.modal-content {
+  animation: scale-in 0.2s ease;
+}
+
+@keyframes fade-in  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scale-in { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ============================================================
+   DARK MODE OVERRIDES
+   ============================================================ */
+.dark body { background-color: #0F1117; color: #E2E8F0; }
+
+.dark table thead tr { background-color: #1e2332; color: #94A3B8; }
+.dark table tbody tr:hover { background-color: #1e2332; }
+
+/* ============================================================
+   RESPONSIVE HELPERS
+   ============================================================ */
+@media (max-width: 640px) {
+  .stat-card { padding: 16px; }
+  .card { padding: 16px; }
+}
