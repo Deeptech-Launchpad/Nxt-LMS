@@ -140,10 +140,11 @@ const IncidentLogsModal = ({ logs, onClose }) => (
 );
 
 // ── Stat Card ─────────────────────────────────────────────────────────────────
-const StatCard = ({ title, value, icon: Icon, borderColor, iconBg, trend, trendUp, path, navigate }) => (
+const StatCard = ({ title, value, icon: Icon, borderColor, iconBg, trend, trendUp, path, navigate, description }) => (
   <div 
     onClick={() => path && navigate(path)}
-    className={`stat-card ${borderColor} flex items-start justify-between gap-4 ${path ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}`}
+    className={`stat-card ${borderColor} flex items-start justify-between gap-4 ${path ? 'cursor-pointer hover:shadow-md transition-all duration-200' : ''}`}
+    data-tooltip={description}
   >
     <div className="flex-1">
       <p className="label-text">{title}</p>
@@ -294,10 +295,10 @@ const HRDashboard = () => {
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   const statCards = [
-    { title: 'Total Learners',    value: stats.totalUsers,          icon: Users,         borderColor: 'border-l-[#1877F2]', iconBg: 'bg-[#1877F2]',  trend: null, path: '/hr/users' },
-    { title: 'Course Library',    value: stats.totalCourses,        icon: BookOpen,      borderColor: 'border-l-[#00C896]', iconBg: 'bg-[#00C896]',  trend: null, path: '/hr/reports' },
-    { title: 'Average Pass Rate', value: `${stats.passRate}%`,      icon: CheckCircle2,  borderColor: 'border-l-[#FF6B35]', iconBg: 'bg-[#FF6B35]',  trend: null, path: '/hr/reports' },
-    { title: 'Pending Reviews',   value: stats.pendingValidations,  icon: AlertCircle,   borderColor: 'border-l-[#FF4444]', iconBg: 'bg-[#FF4444]',  trend: null, path: '/hr/support' },
+    { title: 'Total Learners',    value: stats.totalUsers,          icon: Users,         borderColor: 'border-l-[#1877F2]', iconBg: 'bg-[#1877F2]',  trend: null, path: '/hr/users', description: 'Total number of employees currently registered in the LMS system.' },
+    { title: 'Course Library',    value: stats.totalCourses,        icon: BookOpen,      borderColor: 'border-l-[#00C896]', iconBg: 'bg-[#00C896]',  trend: null, path: '/hr/reports', description: 'Number of active courses and learning materials available for assignment.' },
+    { title: 'Average Pass Rate', value: `${stats.passRate}%`,      icon: CheckCircle2,  borderColor: 'border-l-[#FF6B35]', iconBg: 'bg-[#FF6B35]',  trend: null, path: '/hr/reports', description: 'The average success percentage of learners across all assessments (80% minimum).' },
+    { title: 'Pending Reviews',   value: stats.pendingValidations,  icon: AlertCircle,   borderColor: 'border-l-[#FF4444]', iconBg: 'bg-[#FF4444]',  trend: null, path: '/hr/support', description: 'Assessments submitted by learners that are currently awaiting SME or Trainer validation.' },
   ];
 
   if (loading) return (

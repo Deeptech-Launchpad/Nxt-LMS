@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import api from '../../api/api';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
-import { ClipboardCheck, ChevronRight, CheckCircle2, Clock, Shield, AlertCircle, Filter } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { ClipboardCheck, ChevronRight, CheckCircle2, Clock, Shield, AlertCircle, Filter, RotateCcw } from 'lucide-react';
 import { SkeletonCard } from '../../components/SkeletonLoader';
 
 const scoreColor = (s) => {
@@ -30,6 +31,7 @@ const TABS = ['All', 'Pending', 'Approved', 'Rejected'];
 const SmeReviewQueue = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { user } = useAuth();
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('Pending');
@@ -66,6 +68,20 @@ const SmeReviewQueue = () => {
       navigate(`/sme/review/${submissionId}`);
     } catch (err) {
       showToast({ type: 'error', message: err.response?.data?.message || 'Failed to claim submission' });
+    } finally {
+      setClaiming(null);
+    }
+  };
+
+  const handleUnclaim = async (submissionId) => {
+    if (!window.confirm('Are you sure you want to release this claim? It will be returned to the general queue for other SMEs to review.')) return;
+    setClaiming(submissionId);
+    try {
+      await api.post(`/assessments/submissions/${submissionId}/unclaim`);
+      showToast({ type: 'success', message: 'Claim released. Submission is now back in the pending pool.' });
+      fetchQueue();
+    } catch (err) {
+      showToast({ type: 'error', message: err.response?.data?.message || 'Failed to release claim' });
     } finally {
       setClaiming(null);
     }
@@ -193,6 +209,7 @@ const SmeReviewQueue = () => {
             {filtered.map((s, i) => {
               const colors = scoreColor(s.score);
               const isClaimed = !!s.sme_claimed_at;
+              const isClaimedByMe = isClaimed && s.claimed_by_sme_id === user?.id;
               const hrsLeft = hoursUntilExpiry(s.sme_claimed_at);
               return (
                 <div key={i} className="flex flex-col">
@@ -222,7 +239,7 @@ const SmeReviewQueue = () => {
                       <div className="shrink-0 flex items-center gap-1.5 bg-emerald-100 dark:bg-emerald-900/20 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
                         <Shield size={12} className="text-emerald-600" />
                         <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                          Under SME Review · {hrsLeft}h left
+                          {isClaimedByMe ? 'Under SME Review' : `Claimed by ${s.sme_claimant_name || 'SME'}`} · {hrsLeft}h left
                         </span>
                       </div>
                     )}
@@ -239,13 +256,28 @@ const SmeReviewQueue = () => {
 
                       {s.status === 'pending' && (
                         isClaimed ? (
-                          <button
-                            onClick={(e) => { e.stopPropagation(); navigate(`/sme/review/${s.id}`); }}
-                            className="p-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/20 rounded-lg text-emerald-600 transition-colors"
-                            title="Continue Review"
-                          >
-                            <ChevronRight size={20} />
-                          </button>
+                          isClaimedByMe ? (
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={(e) => { e.stopPropagation(); handleUnclaim(s.id); }}
+                                disabled={claiming === s.id}
+                                className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-900/10 text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50 flex items-center gap-1 border border-slate-200 dark:border-slate-700 hover:border-red-100 dark:hover:border-red-900"
+                                title="Unclaim / Release"
+                              >
+                                <RotateCcw size={13} />
+                                {claiming === s.id ? 'Releasing...' : 'Unclaim'}
+                              </button>
+                              <button
+                                onClick={(e) => { e.stopPropagation(); navigate(`/sme/review/${s.id}`); }}
+                                className="p-2 hover:bg-emerald-100 dark:hover:bg-emerald-900/20 rounded-lg text-emerald-600 transition-colors"
+                                title="Continue Review"
+                              >
+                                <ChevronRight size={20} />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="w-[36px]" /> /* Placedholder for alignment */
+                          )
                         ) : (
                           <button
                             onClick={(e) => { e.stopPropagation(); handleClaim(s.id); }}
@@ -285,8 +317,8 @@ const SmeReviewQueue = () => {
                               <thead>
                                 <tr className="bg-slate-100 dark:bg-slate-800">
                                   <th className="text-left px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Subject</th>
-                                  <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Obtained</th>
-                                  <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total</th>
+                                  <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Max. Score</th>
+                                  <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Score Obtained</th>
                                   <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">%</th>
                                 </tr>
                               </thead>
@@ -302,8 +334,8 @@ const SmeReviewQueue = () => {
                                           <span className="font-semibold text-slate-700 dark:text-slate-200">{subj}</span>
                                         </span>
                                       </td>
-                                      <td className="px-3 py-2 text-center font-bold text-slate-800 dark:text-slate-100">{data.obtained}</td>
                                       <td className="px-3 py-2 text-center text-slate-500">{data.total}</td>
+                                      <td className="px-3 py-2 text-center font-bold text-slate-800 dark:text-slate-100">{data.obtained}</td>
                                       <td className={`px-3 py-2 text-center font-black text-sm ${color}`}>{pct}%</td>
                                     </tr>
                                   );

@@ -202,37 +202,40 @@ const UserDashboard = () => {
         <div 
           onClick={() => setActiveTab('ongoing')}
           className="stat-card border-l-[#1877F2] flex items-center gap-4 group hover:border-l-8 transition-all cursor-pointer hover:shadow-md"
+          data-tooltip="Learning modules that you are currently working on and have not yet finished."
         >
           <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center group-hover:scale-110 transition-transform">
             <PlayCircle size={22} className="text-[#1877F2]" />
           </div>
           <div>
             <p className="text-[28px] font-black text-[#1A1A2E] dark:text-slate-100 leading-none">{inProgressCount}</p>
-            <p className="text-[11px] font-bold text-slate-500 uppercase mt-1.5 tracking-wide">Ongoing</p>
+            <p className="text-[11px] font-bold text-slate-500 uppercase mt-1.5 tracking-wide">Ongoing Course</p>
           </div>
         </div>
         <div 
           onClick={() => setActiveTab('new')}
           className="stat-card border-l-amber-400 flex items-center gap-4 group hover:border-l-8 transition-all cursor-pointer hover:shadow-md"
+          data-tooltip="Courses and assessments that have been recently assigned to you and not yet started."
         >
           <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center group-hover:scale-110 transition-transform">
             <Layers size={22} className="text-amber-500" />
           </div>
           <div>
             <p className="text-[28px] font-black text-[#1A1A2E] dark:text-slate-100 leading-none">{newArrivals.length}</p>
-            <p className="text-[11px] font-bold text-slate-500 uppercase mt-1.5 tracking-wide">New Items</p>
+            <p className="text-[11px] font-bold text-slate-500 uppercase mt-1.5 tracking-wide">New Course</p>
           </div>
         </div>
         <div 
           onClick={() => setActiveTab('completed')}
           className="stat-card border-l-[#00C896] flex items-center gap-4 group hover:border-l-8 transition-all cursor-pointer hover:shadow-md"
+          data-tooltip="Modules where you have successfully passed the assessment and met all requirements."
         >
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center group-hover:scale-110 transition-transform">
             <CheckCircle2 size={22} className="text-[#00C896]" />
           </div>
           <div>
             <p className="text-[28px] font-black text-[#1A1A2E] dark:text-slate-100 leading-none">{completedCount}</p>
-            <p className="text-[11px] font-bold text-slate-500 uppercase mt-1.5 tracking-wide">Completed</p>
+            <p className="text-[11px] font-bold text-slate-500 uppercase mt-1.5 tracking-wide">Completed Course</p>
           </div>
         </div>
       </div>
@@ -250,7 +253,7 @@ const UserDashboard = () => {
               }`}
             >
               <PlayCircle size={18} />
-              Ongoing
+              Ongoing Course
               {ongoing.length > 0 && (
                 <span className={`ml-1 px-2 py-0.5 rounded-md text-[10px] ${activeTab === 'ongoing' ? 'bg-blue-100 text-blue-600' : 'bg-slate-200 text-slate-500'}`}>
                   {ongoing.length}
@@ -266,7 +269,7 @@ const UserDashboard = () => {
               }`}
             >
               <Layers size={18} />
-              New Content
+              New Course
               {newArrivals.length > 0 && (
                 <span className={`ml-1 px-2 py-0.5 rounded-md text-[10px] ${activeTab === 'new' ? 'bg-amber-100 text-amber-600' : 'bg-slate-200 text-slate-500'}`}>
                   {newArrivals.length}
@@ -282,7 +285,7 @@ const UserDashboard = () => {
               }`}
             >
               <Award size={18} />
-              Completed
+              Completed Course
               {completedCourses.length > 0 && (
                 <span className={`ml-1 px-2 py-0.5 rounded-md text-[10px] ${activeTab === 'completed' ? 'bg-emerald-100 text-emerald-600' : 'bg-slate-200 text-slate-500'}`}>
                   {completedCourses.length}

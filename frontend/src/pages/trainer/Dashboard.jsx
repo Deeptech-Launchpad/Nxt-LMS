@@ -64,11 +64,51 @@ const TrainerDashboard = () => {
   const rejected      = submissions.filter(s => s.status === 'rejected').length;
 
   const statCards = [
-    { title: 'Pending Review',    value: pending,             borderColor: 'border-l-[#FF4444]', iconBg: 'bg-[#FF4444]',  icon: Clock,         tab: 'Pending' },
-    { title: 'Under SME Review',  value: underSmeReview,      borderColor: 'border-l-indigo-500', iconBg: 'bg-indigo-500', icon: Shield,        tab: 'Pending' },
-    { title: 'Approved',          value: approved,            borderColor: 'border-l-[#00C896]', iconBg: 'bg-[#00C896]',  icon: CheckCircle2,  tab: 'Approved' },
-    { title: 'Rejected',          value: rejected,            borderColor: 'border-l-[#FF6B35]', iconBg: 'bg-[#FF6B35]',  icon: XCircle,       tab: 'Rejected' },
-    { title: 'Total Submissions', value: submissions.length,  borderColor: 'border-l-[#1877F2]', iconBg: 'bg-[#1877F2]',  icon: ClipboardCheck, tab: 'All' },
+    { 
+      title: 'Pending Review',    
+      value: pending,             
+      borderColor: 'border-l-[#FF4444]', 
+      iconBg: 'bg-[#FF4444]',  
+      icon: Clock,         
+      tab: 'Pending',
+      description: 'New assessment submissions from your learners that require your attention.'
+    },
+    { 
+      title: 'Under SME Review',  
+      value: underSmeReview,      
+      borderColor: 'border-l-indigo-500', 
+      iconBg: 'bg-indigo-500', 
+      icon: Shield,        
+      tab: 'Pending',
+      description: 'Submissions currently claimed by an SME for expert validation. Trainers can review once the 24h window expires.'
+    },
+    { 
+      title: 'Approved',          
+      value: approved,            
+      borderColor: 'border-l-[#00C896]', 
+      iconBg: 'bg-[#00C896]',  
+      icon: CheckCircle2,  
+      tab: 'Approved',
+      description: 'Total number of assessments you have successfully validated and passed.'
+    },
+    { 
+      title: 'Rejected',          
+      value: rejected,            
+      borderColor: 'border-l-[#FF6B35]', 
+      iconBg: 'bg-[#FF6B35]',  
+      icon: XCircle,       
+      tab: 'Rejected',
+      description: 'Assessments that did not meet the passing criteria and were marked for retry.'
+    },
+    { 
+      title: 'Total Submissions', 
+      value: submissions.length,  
+      borderColor: 'border-l-[#1877F2]', 
+      iconBg: 'bg-[#1877F2]',  
+      icon: ClipboardCheck, 
+      tab: 'All',
+      description: 'The overall count of all assessment attempts submitted by your learners.'
+    },
   ];
 
   return (
@@ -89,7 +129,8 @@ const TrainerDashboard = () => {
             <div 
               key={c.title} 
               onClick={() => navigate('/trainer/assessments', { state: { tab: c.tab } })}
-              className={`stat-card ${c.borderColor} flex items-start justify-between gap-4 cursor-pointer hover:shadow-md transition-shadow`}
+              className={`stat-card ${c.borderColor} flex items-start justify-between gap-4 cursor-pointer hover:shadow-md transition-all duration-200`}
+              data-tooltip={c.description}
             >
               <div>
                 <p className="label-text">{c.title}</p>

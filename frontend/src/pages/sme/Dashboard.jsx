@@ -23,10 +23,42 @@ const SMEDashboard = () => {
   }, []);
 
   const statCards = [
-    { title: 'Courses Uploaded', value: courses.length, borderColor: 'border-l-[#1877F2]', iconBg: 'bg-[#1877F2]', icon: BookOpen, path: '/sme/courses' },
-    { title: 'Total Batches',    value: batches.length, borderColor: 'border-l-[#00C896]', iconBg: 'bg-[#00C896]', icon: Layers, path: '/sme/batches' },
-    { title: 'Learners Enrolled', value: batches.reduce((a, b) => a + Number(b.user_count || 0), 0), borderColor: 'border-l-[#FF6B35]', iconBg: 'bg-[#FF6B35]', icon: Users, path: '/sme/batches' },
-    { title: 'Pending Assessments', value: batches.reduce((a, b) => a + Number(b.pending_assessments || 0), 0), borderColor: 'border-l-[#FF4444]', iconBg: 'bg-[#FF4444]', icon: ClipboardCheck, path: '/sme/batches' },
+    { 
+      title: 'Courses Uploaded', 
+      value: courses.length, 
+      borderColor: 'border-l-[#1877F2]', 
+      iconBg: 'bg-[#1877F2]', 
+      icon: BookOpen, 
+      path: '/sme/courses',
+      description: 'Total number of courses you have published and are currently live for learners.'
+    },
+    { 
+      title: 'Total Batches',    
+      value: batches.length, 
+      borderColor: 'border-l-[#00C896]', 
+      iconBg: 'bg-[#00C896]', 
+      icon: Layers, 
+      path: '/sme/batches',
+      description: 'The number of training batches that are currently using your course materials.'
+    },
+    { 
+      title: 'Learners Enrolled', 
+      value: batches.reduce((a, b) => a + Number(b.user_count || 0), 0), 
+      borderColor: 'border-l-[#FF6B35]', 
+      iconBg: 'bg-[#FF6B35]', 
+      icon: Users, 
+      path: '/sme/batches',
+      description: 'Total count of unique employees currently enrolled in your training batches.'
+    },
+    { 
+      title: 'Pending Validation', 
+      value: batches.reduce((a, b) => a + Number(b.pending_validation || 0), 0), 
+      borderColor: 'border-l-[#FF4444]', 
+      iconBg: 'bg-[#FF4444]', 
+      icon: ClipboardCheck, 
+      path: '/sme/review-queue',
+      description: 'Assessment submissions awaiting your expert review and grading.'
+    },
   ];
 
   const batchStatusColor = (status) => {
@@ -47,7 +79,7 @@ const SMEDashboard = () => {
         <h1 className="page-title">SME Dashboard</h1>
         <div className="flex gap-2">
           <button onClick={() => navigate('/sme/courses')} className="btn-secondary text-sm">
-            <BookOpen size={15} /> Courses
+            < BookOpen size={15} /> Courses
           </button>
           <button onClick={() => navigate('/sme/batches')} className="btn-primary text-sm">
             <Plus size={15} /> New Batch
@@ -66,7 +98,8 @@ const SMEDashboard = () => {
             <div 
               key={c.title} 
               onClick={() => navigate(c.path)}
-              className={`stat-card ${c.borderColor} flex items-start justify-between gap-4 cursor-pointer hover:shadow-md transition-shadow`}
+              className={`stat-card ${c.borderColor} flex items-start justify-between gap-4 cursor-pointer hover:shadow-md transition-all duration-200`}
+              data-tooltip={c.description}
             >
               <div>
                 <p className="label-text">{c.title}</p>

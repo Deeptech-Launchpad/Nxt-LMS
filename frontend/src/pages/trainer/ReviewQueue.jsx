@@ -259,8 +259,8 @@ const ReviewQueue = () => {
                               <thead>
                                 <tr className="bg-slate-100 dark:bg-slate-800">
                                   <th className="text-left px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Subject</th>
-                                  <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Obtained</th>
-                                  <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total</th>
+                                  <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Max. Score</th>
+                                  <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Score Obtained</th>
                                   <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">%</th>
                                 </tr>
                               </thead>
@@ -276,8 +276,8 @@ const ReviewQueue = () => {
                                           <span className="font-semibold text-slate-700 dark:text-slate-200">{subj}</span>
                                         </span>
                                       </td>
-                                      <td className="px-3 py-2 text-center font-bold text-slate-800 dark:text-slate-100">{data.obtained}</td>
                                       <td className="px-3 py-2 text-center text-slate-500">{data.total}</td>
+                                      <td className="px-3 py-2 text-center font-bold text-slate-800 dark:text-slate-100">{data.obtained}</td>
                                       <td className={`px-3 py-2 text-center font-black text-sm ${color}`}>{pct}%</td>
                                     </tr>
                                   );

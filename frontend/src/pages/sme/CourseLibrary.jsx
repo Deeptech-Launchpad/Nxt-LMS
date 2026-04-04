@@ -32,7 +32,7 @@ const UploadModal = ({ onClose, onUploaded }) => {
   
   // Each module has a title and its own array of files
   const [modules, setModules] = useState([
-    { id: Date.now(), title: 'Module 1', files: [] }
+    { id: Date.now(), title: 'Level 1', files: [] }
   ]);
 
   const [uploading, setUploading] = useState(false);
@@ -41,7 +41,7 @@ const UploadModal = ({ onClose, onUploaded }) => {
   const [currentStatus, setCurrentStatus] = useState('');
 
   const addModule = () => {
-    setModules([...modules, { id: Date.now(), title: `Module ${modules.length + 1}`, files: [] }]);
+    setModules([...modules, { id: Date.now(), title: `Level ${modules.length + 1}`, files: [] }]);
   };
 
   const removeModule = (id) => {
@@ -138,7 +138,7 @@ const UploadModal = ({ onClose, onUploaded }) => {
       setProgress(100);
       setDone(true);
       setCurrentStatus('Upload complete!');
-      showToast({ type: 'success', message: `Course created with ${modules.length} modules!` });
+      showToast({ type: 'success', message: `Course created with ${modules.length} levels!` });
       setTimeout(() => { onUploaded(); onClose(); }, 1200);
     } catch (err) {
       console.error(err);
@@ -155,7 +155,7 @@ const UploadModal = ({ onClose, onUploaded }) => {
         <div className="flex items-center justify-between p-5 border-b border-[#E5E7EB] dark:border-slate-700 shrink-0">
           <div>
             <h3 className="section-title text-lg">Create Structured Course</h3>
-            <p className="text-xs text-slate-500 mt-1">Organize your course into multiple modules</p>
+            <p className="text-xs text-slate-500 mt-1">Organize your course into multiple levels</p>
           </div>
           <button onClick={onClose} disabled={uploading} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors">
             <X size={20} className="text-[#6B7280]" />
@@ -205,14 +205,14 @@ const UploadModal = ({ onClose, onUploaded }) => {
           {/* MODULES SECTION */}
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold text-[#1877F2] uppercase tracking-wider">Step 2: Course Modules</h4>
+              <h4 className="text-xs font-bold text-[#1877F2] uppercase tracking-wider">Step 2: Course Levels</h4>
               <button 
                 type="button" 
                 onClick={addModule}
                 disabled={uploading}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1877F2]/10 text-[#1877F2] rounded-lg text-xs font-bold hover:bg-[#1877F2]/20 transition-all border border-[#1877F2]/20"
               >
-                <Plus size={14} /> Add Module
+                <Plus size={14} /> Add Level
               </button>
             </div>
 
@@ -226,14 +226,14 @@ const UploadModal = ({ onClose, onUploaded }) => {
                         <span className="flex items-center justify-center w-5 h-5 rounded bg-slate-200 dark:bg-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-400">
                           {mIdx + 1}
                         </span>
-                        <label className="text-[11px] font-bold text-slate-500 uppercase">Module Title</label>
+                        <label className="text-[11px] font-bold text-slate-500 uppercase">Level Title</label>
                       </div>
                       <input 
                         type="text"
                         className="w-full bg-white dark:bg-slate-900 border border-[#E5E7EB] dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-[#1877F2] outline-none"
                         value={mod.title}
                         onChange={(e) => updateModuleTitle(mod.id, e.target.value)}
-                        placeholder="Enter module name..."
+                        placeholder="Enter level name..."
                         disabled={uploading}
                       />
                     </div>
@@ -261,7 +261,7 @@ const UploadModal = ({ onClose, onUploaded }) => {
                     />
                     <UploadCloud size={24} className={`mx-auto mb-2 ${mod.files.length > 0 ? 'text-emerald-500' : 'text-slate-400'}`} />
                     <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                      {mod.files.length > 0 ? `${mod.files.length} Files Selected` : 'Click to upload files for this module'}
+                      {mod.files.length > 0 ? `${mod.files.length} Files Selected` : 'Click to upload files for this level'}
                     </p>
                   </div>
 

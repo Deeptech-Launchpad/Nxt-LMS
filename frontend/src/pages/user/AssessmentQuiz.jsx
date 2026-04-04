@@ -63,28 +63,32 @@ const PreQuizScreen = ({ assessment, questions, attemptInfo, onStart, attempts }
                 }`}>
                   Attempt {lastAttempt.attempt_number} — {isPending ? 'Awaiting Review' : isPassed ? 'Passed ✅' : 'Failed ✗'}
                 </p>
-                <div className="flex gap-4 mt-3 flex-wrap">
-                  <div className="text-center">
-                    <p className={`text-2xl font-black ${
-                      isPending ? 'text-blue-600' : isPassed ? 'text-emerald-600' : 'text-red-600'
-                    }`}>
-                      {Math.round(parseFloat(lastAttempt.mcq_score ?? lastAttempt.score))}%
-                    </p>
-                    <p className="text-xs text-slate-500 font-semibold mt-0.5">MCQ Score</p>
-                  </div>
-                  {fmtMarks(lastAttempt) && (
-                    <div className="text-center">
-                      <p className={`text-2xl font-black ${
-                        isPending ? 'text-blue-600' : isPassed ? 'text-emerald-600' : 'text-red-600'
-                      }`}>{fmtMarks(lastAttempt)}</p>
-                      <p className="text-xs text-slate-500 font-semibold mt-0.5">Marks</p>
-                    </div>
+                <div className="flex gap-6 mt-3 flex-wrap">
+                  {!isPending && (
+                    <>
+                      <div className="text-center">
+                        <p className={`text-2xl font-black ${
+                          isPassed ? 'text-emerald-600' : 'text-red-600'
+                        }`}>
+                          {Math.round(parseFloat(lastAttempt.mcq_score ?? lastAttempt.score))}%
+                        </p>
+                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-1">MCQ Score</p>
+                      </div>
+                      {fmtMarks(lastAttempt) && (
+                        <div className="text-center">
+                          <p className={`text-2xl font-black ${
+                            isPassed ? 'text-emerald-600' : 'text-red-600'
+                          }`}>{fmtMarks(lastAttempt)}</p>
+                          <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-1">Marks Obtained</p>
+                        </div>
+                      )}
+                    </>
                   )}
                   <div className="text-center">
                     <p className="text-2xl font-black text-slate-600 dark:text-slate-300">
                       {attemptsUsed} / {maxAttempts}
                     </p>
-                    <p className="text-xs text-slate-500 font-semibold mt-0.5">Attempts Used</p>
+                    <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-1">Attempts Used</p>
                   </div>
                 </div>
                 {!isPassed && !isPending && !isExhausted && (
@@ -254,7 +258,7 @@ const ResultsScreen = ({ result, assessment, navigate, id }) => {
       </div>
 
       {/* Stats grid */}
-      <div className={`card grid gap-4 text-center ${isPending ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
+      <div className={`card grid gap-4 text-center ${isPending ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-4'}`}>
         {!isPending && (
           <>
             <div>
@@ -264,6 +268,18 @@ const ResultsScreen = ({ result, assessment, navigate, id }) => {
             <div>
               <p className={`text-xl font-bold ${passed ? 'text-[#00C896]' : 'text-[#FF4444]'}`}>{finalPercent}%</p>
               <p className="label-text mt-1">Percentage</p>
+            </div>
+          </>
+        )}
+        {isPending && (
+          <>
+            <div>
+              <p className="text-xl font-bold text-[#1877F2]">{result.answered_count || 0}</p>
+              <p className="label-text mt-1">Answered</p>
+            </div>
+            <div>
+              <p className="text-xl font-bold text-[#1877F2]">{result.not_attended_count || 0}</p>
+              <p className="label-text mt-1">Skipped</p>
             </div>
           </>
         )}

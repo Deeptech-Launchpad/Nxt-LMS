@@ -118,7 +118,7 @@ exports.getUserAttempts = async (req, res) => {
   const userId = req.user.id;
   try {
     const result = await pool.query(
-      `SELECT id, score, mcq_score, obtained_marks, total_marks, attempt_number, status, submitted_at, time_taken_seconds
+      `SELECT id, score, mcq_score, obtained_marks, total_marks, attempt_number, status, submitted_at, time_taken_seconds, answered_count, not_attended_count
        FROM submissions
        WHERE user_id = $1 AND assessment_id = $2
        ORDER BY attempt_number ASC`,
@@ -223,8 +223,12 @@ exports.createAssessment = async (req, res) => {
 
     const questions = await pool.query(questionsQuery, queryParams);
 
+    let answeredCount = 0;
     questions.rows.forEach(q => {
       totalPossibleMarks += q.marks;
+      const isAnswered = answers && answers[q.id] && answers[q.id].trim() !== "";
+      if (isAnswered) answeredCount++;
+
       if (q.type === 'mcq') {
         if (answers && answers[q.id] === q.correct_answer) {
           mcqObtainedMarks += q.marks;
@@ -232,15 +236,16 @@ exports.createAssessment = async (req, res) => {
       }
     });
 
+    const notAttendedCount = questions.rows.length - answeredCount;
     const mcqScorePercentage = totalPossibleMarks > 0 ? (mcqObtainedMarks / totalPossibleMarks) * 100 : 0;
     const attemptNumber = parseInt(attempts.rows[0].count) + 1;
     const timeTakenVal = (time_taken_seconds !== undefined && time_taken_seconds !== null) ? parseInt(time_taken_seconds) : null;
 
-    // Create submission with mcq_score, total_marks, obtained_marks, time_taken_seconds
+    // Create submission with mcq_score, total_marks, obtained_marks, time_taken_seconds, answered_count, not_attended_count
     const submissionResult = await pool.query(
-      `INSERT INTO submissions (user_id, assessment_id, score, mcq_score, total_marks, obtained_marks, attempt_number, answers, status, time_taken_seconds)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending', $9) RETURNING id`,
-      [userId, assessmentId, mcqScorePercentage, mcqScorePercentage, totalPossibleMarks, mcqObtainedMarks, attemptNumber, JSON.stringify(answers), timeTakenVal]
+      `INSERT INTO submissions (user_id, assessment_id, score, mcq_score, total_marks, obtained_marks, attempt_number, answers, status, time_taken_seconds, answered_count, not_attended_count)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending', $9, $10, $11) RETURNING id`,
+      [userId, assessmentId, mcqScorePercentage, mcqScorePercentage, totalPossibleMarks, mcqObtainedMarks, attemptNumber, JSON.stringify(answers), timeTakenVal, answeredCount, notAttendedCount]
     );
 
     // Initial response. Final status comes after Trainer validation per requirements.
@@ -252,6 +257,8 @@ exports.createAssessment = async (req, res) => {
       obtained_marks: mcqObtainedMarks,
       attempt_number: attemptNumber,
       time_taken_seconds: timeTakenVal,
+      answered_count: answeredCount,
+      not_attended_count: notAttendedCount,
       status: 'pending'
     });
   } catch (err) {
@@ -555,13 +562,8 @@ exports.validateSubmission = async (req, res) => {
       `, [batch_id, course_id]);
 
       if (nextCourse.rows.length > 0) {
-        // The record already exists as 'pending' from the initial enrollment, so we just UPDATE it
-        await client.query(
-          `UPDATE progress 
-           SET status = 'in_progress', started_at = NOW()
-           WHERE user_id = $1 AND course_id = $2 AND batch_id = $3`,
-          [userId, nextCourse.rows[0].course_id, batch_id]
-        );
+        // The record already exists as 'pending' from the initial enrollment.
+        // It will remain in 'New Items' until the user starts it.
       } else {
         // All courses completed - generate certificate
         const cert = await generateCertificate({

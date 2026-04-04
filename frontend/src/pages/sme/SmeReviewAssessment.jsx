@@ -247,8 +247,8 @@ const SmeReviewAssessment = () => {
                             <thead>
                               <tr className="bg-slate-100 dark:bg-slate-800">
                                 <th className="text-left px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Subject</th>
-                                <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Obtained</th>
-                                <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total</th>
+                                <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Max. Score</th>
+                                <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Score Obtained</th>
                                 <th className="text-center px-3 py-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider">%</th>
                               </tr>
                             </thead>
@@ -264,16 +264,16 @@ const SmeReviewAssessment = () => {
                                         <span className="font-semibold text-slate-700 dark:text-slate-200">{subj}</span>
                                       </span>
                                     </td>
-                                    <td className="px-3 py-2.5 text-center font-bold text-slate-800 dark:text-slate-100">{data.obtained}</td>
                                     <td className="px-3 py-2.5 text-center text-slate-500">{data.total}</td>
+                                    <td className="px-3 py-2.5 text-center font-bold text-slate-800 dark:text-slate-100">{data.obtained}</td>
                                     <td className={`px-3 py-2.5 text-center font-black text-sm ${color}`}>{pct}%</td>
                                   </tr>
                                 );
                               })}
                               <tr className="bg-slate-50 dark:bg-slate-800/60 border-t-2 border-slate-200">
                                 <td className="px-3 py-2.5 font-black text-slate-800 dark:text-slate-100 text-xs uppercase tracking-wider">Overall</td>
-                                <td className="px-3 py-2.5 text-center font-black text-slate-800 dark:text-slate-100">{finalObtained}</td>
                                 <td className="px-3 py-2.5 text-center font-bold text-slate-600">{totalPossible}</td>
+                                <td className="px-3 py-2.5 text-center font-black text-slate-800 dark:text-slate-100">{finalObtained}</td>
                                 <td className={`px-3 py-2.5 text-center font-black text-sm ${isFullyGraded ? (isPassedPreview ? 'text-emerald-600' : 'text-red-500') : 'text-slate-400'}`}>
                                   {totalPossible > 0 ? `${Math.round((finalObtained / totalPossible) * 100)}%` : 'N/A'}
                                 </td>

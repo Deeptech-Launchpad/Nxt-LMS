@@ -596,34 +596,74 @@ const CourseViewer = () => {
                     return (obt !== null && tot !== null) ? `${obt}/${tot}` : null;
                   };
 
+                  const formatTime = (seconds) => {
+                    if (!seconds) return '00:00';
+                    const m = Math.floor(seconds / 60);
+                    const s = seconds % 60;
+                    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                  };
+
                   return (
                     <div className={`mb-6 rounded-2xl border p-4 text-left ${
-                      isPending ? 'bg-blue-50 border-blue-200'
-                      : isPassed ? 'bg-emerald-50 border-emerald-200'
-                      : 'bg-red-50 border-red-200'
+                      isPending ? 'bg-blue-50 border-blue-200 shadow-sm'
+                      : isPassed ? 'bg-emerald-50 border-emerald-200 shadow-sm'
+                      : 'bg-red-50 border-red-200 shadow-sm'
                     }`}>
                       <div className="flex items-start gap-3">
                         <div className="flex-1">
-                          <p className={`text-xs font-bold uppercase tracking-wide mb-2 ${
-                            isPending ? 'text-blue-700' : isPassed ? 'text-emerald-700' : 'text-red-700'
-                          }`}>
-                            Attempt {lastAttempt.attempt_number} — {isPending ? 'Awaiting Review' : isPassed ? 'Passed ✅' : 'Failed ✗'}
-                          </p>
-                          <div className="flex gap-4 items-center">
+                          <div className="flex justify-between items-center mb-3">
+                            <p className={`text-[10px] font-black uppercase tracking-wider ${
+                              isPending ? 'text-blue-700' : isPassed ? 'text-emerald-700' : 'text-red-700'
+                            }`}>
+                              Attempt {lastAttempt.attempt_number} — {isPending ? 'Awaiting Review' : isPassed ? 'Passed ✅' : 'Failed ✗'}
+                            </p>
+                            <span className="text-[10px] text-slate-400 font-bold bg-white/50 px-2 py-0.5 rounded-full border border-slate-100">
+                              {new Date(lastAttempt.submitted_at).toLocaleDateString()}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-4 gap-2 mb-4">
                             <div>
-                              <p className={`text-xl font-black leading-none ${
-                                isPending ? 'text-blue-600' : isPassed ? 'text-emerald-600' : 'text-red-600'
-                              }`}>{Math.round(parseFloat(lastAttempt.mcq_score ?? lastAttempt.score))}%</p>
-                              <p className="text-[10px] text-slate-500 font-semibold mt-1">MCQ Score</p>
-                            </div>
-                            {fmtMarks(lastAttempt) && (
-                              <div>
-                                <p className={`text-xl font-black leading-none ${
+                                <p className={`text-lg font-black leading-none ${
                                   isPending ? 'text-blue-600' : isPassed ? 'text-emerald-600' : 'text-red-600'
-                                }`}>{fmtMarks(lastAttempt)}</p>
-                                <p className="text-[10px] text-slate-500 font-semibold mt-1">Marks</p>
+                                }`}>{isPending ? '--' : Math.round(parseFloat(lastAttempt.mcq_score ?? lastAttempt.score)) + '%'}</p>
+                                <p className="text-[9px] text-slate-400 font-bold uppercase mt-1">MCQ Score</p>
+                            </div>
+                            <div>
+                                <p className={`text-lg font-black leading-none ${
+                                  isPending ? 'text-blue-600' : isPassed ? 'text-emerald-600' : 'text-red-600'
+                                }`}>{isPending ? '--' : (lastAttempt.answered_count || 0)}</p>
+                                <p className="text-[9px] text-slate-400 font-bold uppercase mt-1">Answered</p>
+                            </div>
+                            <div>
+                                <p className={`text-lg font-black leading-none ${
+                                  isPending ? 'text-blue-600' : isPassed ? 'text-emerald-600' : 'text-red-600'
+                                }`}>{isPending ? '--' : (lastAttempt.not_attended_count || 0)}</p>
+                                <p className="text-[9px] text-slate-400 font-bold uppercase mt-1">Skipped</p>
+                            </div>
+                            <div>
+                                <p className={`text-lg font-black leading-none ${
+                                  isPending ? 'text-blue-600' : isPassed ? 'text-emerald-600' : 'text-red-600'
+                                }`}>{formatTime(lastAttempt.time_taken_seconds)}</p>
+                                <p className="text-[9px] text-slate-400 font-bold uppercase mt-1">Time Taken</p>
+                            </div>
+                          </div>
+
+                          <div className="flex gap-4 items-center pt-3 border-t border-black/5">
+                            {fmtMarks(lastAttempt) && !isPending && (
+                              <div>
+                                <p className="text-xs font-bold text-slate-600">
+                                  Total Marks: <span className="font-black">{fmtMarks(lastAttempt)}</span>
+                                </p>
                               </div>
                             )}
+                            <div className="ml-auto">
+                               <span className={`text-[10px] font-black px-2 py-0.5 rounded-md ${
+                                 isPending ? 'bg-blue-100 text-blue-700 shadow-sm' : isPassed ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
+                               }`}>
+                                 {isPending ? 'AWAITING TRAINER REVIEW' : isPassed ? 'QUALIFIED' : 'NOT QUALIFIED'}
+                               </span>
+                            </div>
                           </div>
                         </div>
                       </div>

@@ -16,12 +16,27 @@ const lessonRoutes = require('./routes/lessonRoutes');
 
 const app = express();
 
-// Middlewares
-app.use(cors());
+// ─── CORS ────────────────────────────────────────────────────────────────────
+// Allow both local development and the live Hostiger server
+const allowedOrigins = [
+  'http://localhost:3000',
+  'http://localhost:5173',
+  'http://72.61.245.208:3000',
+];
+app.use(cors({
+  origin: function (origin, callback) {
+    // Allow requests with no origin (mobile apps, curl, Postman)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error(`CORS policy: origin ${origin} not allowed`));
+  },
+  credentials: true,
+}));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static files
+// ─── Static File Directories ─────────────────────────────────────────────────
 const uploadDir = path.join(__dirname, '../', process.env.UPLOAD_DIR || 'uploads');
 const certDir = path.join(__dirname, '../', process.env.CERT_DIR || 'certificates');
 
@@ -31,7 +46,14 @@ if (!fs.existsSync(certDir)) fs.mkdirSync(certDir, { recursive: true });
 app.use('/uploads', express.static(uploadDir));
 app.use('/certificates', express.static(certDir));
 
-// Certificate Download by UUID — always regenerate with latest design
+// ─── Serve React Frontend Build ───────────────────────────────────────────────
+// The frontend is built into backend/public/ via vite.config.js
+const publicDir = path.join(__dirname, '../public');
+if (fs.existsSync(publicDir)) {
+  app.use(express.static(publicDir));
+}
+
+// ─── Certificate Download ─────────────────────────────────────────────────────
 app.get('/api/certificates/download/:uuid', async (req, res) => {
   try {
     const { uuid } = req.params;
@@ -63,7 +85,7 @@ app.get('/api/certificates/download/:uuid', async (req, res) => {
 });
 
 
-// Routes
+// ─── API Routes ───────────────────────────────────────────────────────────────
 app.use('/api/auth', authRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/batches', batchRoutes);
@@ -73,14 +95,26 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api', lessonRoutes);
 
-// Error handling
+// ─── React Router Fallback ────────────────────────────────────────────────────
+// For any non-API route, serve index.html so React Router handles navigation
+app.get('*', (req, res) => {
+  const indexFile = path.join(__dirname, '../public/index.html');
+  if (fs.existsSync(indexFile)) {
+    res.sendFile(indexFile);
+  } else {
+    res.status(404).json({ message: 'Frontend not built. Run: cd frontend && npm run build' });
+  }
+});
+
+// ─── Error Handling ───────────────────────────────────────────────────────────
 app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).json({ message: err.message || 'Something went wrong!' });
 });
 
-const PORT = process.env.PORT || 5001;
-app.listen(PORT, () => {
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 LMS Server running on port ${PORT}`);
+  console.log(`   Local:   http://localhost:${PORT}`);
+  console.log(`   Live:    http://72.61.245.208:${PORT}`);
 });
-

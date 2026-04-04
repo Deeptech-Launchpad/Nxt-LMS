@@ -261,6 +261,13 @@ exports.getCourseProgress = async (req, res) => {
   const userId = req.user.id;
   
   try {
+    // Automatically transition to 'in_progress' if they open the course and it is currently 'pending'
+    await pool.query(
+      `UPDATE progress SET status = 'in_progress', started_at = COALESCE(started_at, NOW())
+       WHERE user_id = $1 AND course_id = $2 AND status = 'pending'`,
+      [userId, courseId]
+    );
+
     // Get all chapters
     const chaptersRes = await pool.query(`SELECT * FROM chapters WHERE course_id = $1 ORDER BY order_number ASC`, [courseId]);
     const chapters = chaptersRes.rows;

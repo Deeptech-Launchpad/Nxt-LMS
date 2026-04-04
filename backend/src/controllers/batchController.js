@@ -194,11 +194,11 @@ exports.triggerAutoEnrollment = async (req, res) => {
       );
       
       for (let i = 0; i < batchCourses.rows.length; i++) {
-        const status = i === 0 ? 'in_progress' : 'pending';
+        const status = 'pending';
         await pool.query(
           `INSERT INTO progress (user_id, course_id, batch_id, status, started_at)
            VALUES ($1, $2, $3, $4, $5) ON CONFLICT (user_id, course_id, batch_id) DO NOTHING`,
-          [user.id, batchCourses.rows[i].course_id, batchId, status, i === 0 ? new Date() : null]
+          [user.id, batchCourses.rows[i].course_id, batchId, status, null]
         );
       }
 
@@ -239,7 +239,15 @@ exports.getBatches = async (req, res) => {
         LEFT JOIN assessments a ON a.course_id = bc.course_id
         LEFT JOIN submissions s ON s.user_id = e.user_id AND s.assessment_id = a.id
         WHERE e.batch_id = b.id AND (p.status = 'completed' OR s.id IS NOT NULL)
-      ) as completed_courses
+      ) as completed_courses,
+      (
+        SELECT COUNT(s.id)
+        FROM enrollments e
+        JOIN batch_courses bc ON e.batch_id = bc.batch_id
+        JOIN assessments a ON a.course_id = bc.course_id
+        JOIN submissions s ON s.assessment_id = a.id AND s.user_id = e.user_id
+        WHERE e.batch_id = b.id AND s.status = 'pending'
+      ) as pending_validation
       FROM batches b
       LEFT JOIN users u ON b.created_by = u.id
       ORDER BY b.created_at DESC
