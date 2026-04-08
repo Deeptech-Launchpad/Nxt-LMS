@@ -8,11 +8,11 @@ async function seed() {
     console.log('🌱 Seeding database...');
     const hash = await bcrypt.hash('Admin@123', 10);
 
-    // Seed users
-    const hrEmail = process.env.DEFAULT_HR_EMAIL || 'hr@lms.com';
-    const smeEmail = process.env.DEFAULT_SME_EMAIL || 'sme@lms.com';
-    const trainerEmail = process.env.DEFAULT_TRAINER_EMAIL || 'trainer@lms.com';
-    const userEmail = process.env.DEFAULT_USER_EMAIL || 'user@lms.com';
+    // Seed users (take the first email if comma-separated values are used)
+    const hrEmail = (process.env.DEFAULT_HR_EMAIL || 'hr@lms.com').split(',')[0].trim();
+    const smeEmail = (process.env.DEFAULT_SME_EMAIL || 'sme@lms.com').split(',')[0].trim();
+    const trainerEmail = (process.env.DEFAULT_TRAINER_EMAIL || 'trainer@lms.com').split(',')[0].trim();
+    const userEmail = (process.env.DEFAULT_USER_EMAIL || 'user@lms.com').split(',')[0].trim();
 
     await client.query(`
       INSERT INTO users (name, email, password_hash, role, department, designation, location) VALUES

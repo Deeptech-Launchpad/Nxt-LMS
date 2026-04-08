@@ -14,6 +14,18 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+// Helper function to check roles from comma-separated .env variables
+const getAssignedRole = (email) => {
+  const hrEmails = (process.env.DEFAULT_HR_EMAIL || '').split(',').map(e => e.trim());
+  const smeEmails = (process.env.DEFAULT_SME_EMAIL || '').split(',').map(e => e.trim());
+  const trainerEmails = (process.env.DEFAULT_TRAINER_EMAIL || '').split(',').map(e => e.trim());
+
+  if (hrEmails.includes(email)) return 'hr';
+  if (smeEmails.includes(email)) return 'sme';
+  if (trainerEmails.includes(email)) return 'trainer';
+  return 'user';
+};
+
 exports.googleLogin = async (req, res) => {
   const { idToken } = req.body;
 
@@ -70,14 +82,7 @@ exports.googleLogin = async (req, res) => {
     }
 
     // 2. Dynamic Role Assignment based on .env
-    let assignedRole = 'user';
-    const hrEmail = (process.env.DEFAULT_HR_EMAIL || '').trim();
-    const smeEmail = (process.env.DEFAULT_SME_EMAIL || '').trim();
-    const trainerEmail = (process.env.DEFAULT_TRAINER_EMAIL || '').trim();
-
-    if (user.email === hrEmail) assignedRole = 'hr';
-    else if (user.email === smeEmail) assignedRole = 'sme';
-    else if (user.email === trainerEmail) assignedRole = 'trainer';
+    let assignedRole = getAssignedRole(user.email);
 
     console.log('Role assigned:', assignedRole);
 
@@ -192,14 +197,7 @@ exports.verifyOtp = async (req, res) => {
     }
 
     // Dynamic Role Assignment based on .env
-    let assignedRole = 'user';
-    const hrEmail = (process.env.DEFAULT_HR_EMAIL || '').trim();
-    const smeEmail = (process.env.DEFAULT_SME_EMAIL || '').trim();
-    const trainerEmail = (process.env.DEFAULT_TRAINER_EMAIL || '').trim();
-
-    if (user.email === hrEmail) assignedRole = 'hr';
-    else if (user.email === smeEmail) assignedRole = 'sme';
-    else if (user.email === trainerEmail) assignedRole = 'trainer';
+    let assignedRole = getAssignedRole(user.email);
 
     // Generate JWT
     const token = jwt.sign(
@@ -243,10 +241,7 @@ exports.login = async (req, res) => {
     }
 
     // Dynamic Role Assignment based on .env
-    let assignedRole = 'user';
-    if (user.email === process.env.DEFAULT_HR_EMAIL) assignedRole = 'hr';
-    else if (user.email === process.env.DEFAULT_SME_EMAIL) assignedRole = 'sme';
-    else if (user.email === process.env.DEFAULT_TRAINER_EMAIL) assignedRole = 'trainer';
+    let assignedRole = getAssignedRole(user.email);
 
     const token = jwt.sign(
       { id: user.id, role: assignedRole, name: user.name, email: user.email },
@@ -281,10 +276,7 @@ exports.getMe = async (req, res) => {
     
     if (user) {
       // Dynamic Role Assignment based on .env for session persistence
-      let assignedRole = 'user';
-      if (user.email === process.env.DEFAULT_HR_EMAIL) assignedRole = 'hr';
-      else if (user.email === process.env.DEFAULT_SME_EMAIL) assignedRole = 'sme';
-      else if (user.email === process.env.DEFAULT_TRAINER_EMAIL) assignedRole = 'trainer';
+      let assignedRole = getAssignedRole(user.email);
       
       user.role = assignedRole;
     }
