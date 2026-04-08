@@ -78,6 +78,9 @@ async function migrate() {
         duration_minutes INTEGER DEFAULT 30,
         passing_score INTEGER DEFAULT 80,
         max_attempts INTEGER DEFAULT 3,
+        mcq_count INTEGER,
+        desc_2m_count INTEGER,
+        desc_5m_count INTEGER,
         created_by INTEGER REFERENCES users(id),
         created_at TIMESTAMP DEFAULT NOW()
       );
@@ -89,6 +92,7 @@ async function migrate() {
         options JSONB NOT NULL,
         correct_answer VARCHAR(10),
         type VARCHAR(20) DEFAULT 'mcq',
+        subject VARCHAR(255),
         marks INTEGER DEFAULT 1,
         order_number INTEGER DEFAULT 0
       );
@@ -99,8 +103,15 @@ async function migrate() {
         assessment_id INTEGER REFERENCES assessments(id),
         score NUMERIC(5,2),
         mcq_score NUMERIC(5,2),
+        total_marks INTEGER,
+        obtained_marks NUMERIC(5,2),
         attempt_number INTEGER DEFAULT 1,
         answers JSONB,
+        time_taken_seconds INTEGER,
+        answered_count INTEGER,
+        not_attended_count INTEGER,
+        sme_claimed_at TIMESTAMP,
+        claimed_by_sme_id INTEGER REFERENCES users(id),
         status VARCHAR(50) DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
         submitted_at TIMESTAMP DEFAULT NOW()
       );
