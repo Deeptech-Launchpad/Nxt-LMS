@@ -9,6 +9,8 @@ router.post('/submit', authMiddleware, assessmentController.submitAssessment);
 
 // Trainer routes
 router.get('/trainer/pending', authMiddleware, roleGuard('trainer'), assessmentController.getTrainerPending);
+router.post('/submissions/:submissionId/trainer-claim', authMiddleware, roleGuard('trainer'), assessmentController.trainerClaimSubmission);
+router.post('/submissions/:submissionId/trainer-unclaim', authMiddleware, roleGuard('trainer'), assessmentController.trainerUnclaimSubmission);
 router.put('/validate/:submissionId', authMiddleware, roleGuard('trainer', 'sme'), assessmentController.validateSubmission);
 
 // SME routes

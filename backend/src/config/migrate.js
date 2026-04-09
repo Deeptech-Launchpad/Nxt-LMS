@@ -112,6 +112,8 @@ async function migrate() {
         not_attended_count INTEGER,
         sme_claimed_at TIMESTAMP,
         claimed_by_sme_id INTEGER REFERENCES users(id),
+        trainer_claimed_at TIMESTAMP,
+        claimed_by_trainer_id INTEGER REFERENCES users(id),
         status VARCHAR(50) DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
         submitted_at TIMESTAMP DEFAULT NOW()
       );

@@ -210,7 +210,9 @@ const SmeReviewQueue = () => {
               const colors = scoreColor(s.score);
               const isClaimed = !!s.sme_claimed_at;
               const isClaimedByMe = isClaimed && s.claimed_by_sme_id === user?.id;
+              const isTrainerClaimed = !!s.trainer_claimed_at;
               const hrsLeft = hoursUntilExpiry(s.sme_claimed_at);
+              const trainerHrsLeft = hoursUntilExpiry(s.trainer_claimed_at);
               return (
                 <div key={i} className="flex flex-col">
                   <div 
@@ -234,12 +236,21 @@ const SmeReviewQueue = () => {
                       <p className="text-xs text-[#6B7280] mt-0.5">{s.batch_name}</p>
                     </div>
 
-                    {/* SME Claim Status */}
+                    {/* SME/Trainer Claim Status */}
                     {isClaimed && s.status === 'pending' && (
                       <div className="shrink-0 flex items-center gap-1.5 bg-emerald-100 dark:bg-emerald-900/20 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
                         <Shield size={12} className="text-emerald-600" />
                         <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                          {isClaimedByMe ? 'Under SME Review' : `Claimed by ${s.sme_claimant_name || 'SME'}`} · {hrsLeft}h left
+                          {isClaimedByMe ? 'Under Your Review' : `Claimed by ${s.sme_claimant_name || 'SME'}`} · {hrsLeft}h left
+                        </span>
+                      </div>
+                    )}
+                    
+                    {!isClaimed && isTrainerClaimed && s.status === 'pending' && (
+                      <div className="shrink-0 flex items-center gap-1.5 bg-blue-100 dark:bg-blue-900/20 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-blue-800">
+                        <Shield size={12} className="text-blue-600" />
+                        <span className="text-[11px] font-bold text-blue-700 dark:text-blue-300">
+                          Trainer Review ({s.trainer_claimant_name || 'Trainer'}) · {trainerHrsLeft}h left
                         </span>
                       </div>
                     )}
@@ -278,6 +289,8 @@ const SmeReviewQueue = () => {
                           ) : (
                             <div className="w-[36px]" /> /* Placedholder for alignment */
                           )
+                        ) : isTrainerClaimed ? (
+                           <div className="w-[36px]" />
                         ) : (
                           <button
                             onClick={(e) => { e.stopPropagation(); handleClaim(s.id); }}

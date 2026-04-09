@@ -25,6 +25,8 @@ const initDb = async () => {
       ALTER TABLE assessments ADD COLUMN IF NOT EXISTS desc_5m_count INTEGER DEFAULT NULL;
       ALTER TABLE submissions ADD COLUMN IF NOT EXISTS sme_claimed_at TIMESTAMP DEFAULT NULL;
       ALTER TABLE submissions ADD COLUMN IF NOT EXISTS claimed_by_sme_id INTEGER DEFAULT NULL;
+      ALTER TABLE submissions ADD COLUMN IF NOT EXISTS trainer_claimed_at TIMESTAMP DEFAULT NULL;
+      ALTER TABLE submissions ADD COLUMN IF NOT EXISTS claimed_by_trainer_id INTEGER DEFAULT NULL;
     `);
     console.log('✅ OTP table initialized');
   } catch (err) {

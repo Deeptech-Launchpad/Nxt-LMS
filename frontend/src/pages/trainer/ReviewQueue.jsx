@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import api from '../../api/api';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useToast } from '../../context/ToastContext';
-import { ClipboardCheck, ChevronRight, CheckCircle2, XCircle, Clock, Filter, Shield } from 'lucide-react';
+import { ClipboardCheck, ChevronRight, CheckCircle2, XCircle, Clock, Filter, Shield, RotateCcw } from 'lucide-react';
 import { SkeletonCard } from '../../components/SkeletonLoader';
+import { useAuth } from '../../context/AuthContext';
 
 const scoreColor = (s) => {
   const n = parseFloat(s || 0);
@@ -34,15 +35,19 @@ const ReviewQueue = () => {
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading]         = useState(true);
   const [tab, setTab] = useState(location.state?.tab || 'Pending'); // Default to Pending for focused work
+  const [claiming, setClaiming] = useState(null);
+  const { user } = useAuth();
 
-  useEffect(() => {
+  const fetchQueue = () => {
+    setLoading(true);
     api.get('/assessments/trainer/pending')
       .then(r => setSubmissions(r.data || []))
       .catch(() => showToast({ type: 'error', message: 'Failed to load submissions' }))
       .finally(() => setLoading(false));
+  };
+  useEffect(() => {
+    fetchQueue();
   }, []);
-
-  // Header search & local filters
   const [headerSearch, setHeaderSearch] = useState('');
   const [localSearch, setLocalSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState('All');
@@ -54,6 +59,32 @@ const ReviewQueue = () => {
     window.addEventListener('lms-search', handler);
     return () => window.removeEventListener('lms-search', handler);
   }, []);
+
+  const handleClaim = async (submissionId) => {
+    setClaiming(submissionId);
+    try {
+      await api.post(`/assessments/submissions/${submissionId}/trainer-claim`);
+      navigate(`/trainer/review/${submissionId}`);
+    } catch (err) {
+      showToast({ type: 'error', message: err.response?.data?.message || 'Failed to claim submission' });
+      setClaiming(null);
+      fetchQueue(); // Refresh in case it was already claimed
+    }
+  };
+
+  const handleUnclaim = async (submissionId) => {
+    if (!window.confirm('Are you sure you want to release this review? Other trainers or SMEs will be able to claim it.')) return;
+    setClaiming(submissionId);
+    try {
+      await api.post(`/assessments/submissions/${submissionId}/trainer-unclaim`);
+      showToast({ type: 'success', message: 'Review claim released.' });
+      fetchQueue();
+    } catch (err) {
+      showToast({ type: 'error', message: err.response?.data?.message || 'Failed to release claim' });
+    } finally {
+      setClaiming(null);
+    }
+  };
 
   const departments = ['All', ...new Set(submissions.map(s => s.department).filter(Boolean))];
 
@@ -172,6 +203,10 @@ const ReviewQueue = () => {
           <div className="divide-y divide-[#E5E7EB] dark:divide-slate-700">
             {filtered.map((s, i) => {
               const colors = scoreColor(s.score);
+              const isSmeClaimed = !!s.sme_claimed_at;
+              const isTrainerClaimed = !!s.trainer_claimed_at;
+              const isTrainerClaimedByMe = isTrainerClaimed && s.claimed_by_trainer_id === user?.id;
+              
               return (
                 <div key={i} className="flex flex-col">
                   <div 
@@ -206,8 +241,8 @@ const ReviewQueue = () => {
 
                     {/* Status & Review */}
                     <div className="shrink-0 flex items-center gap-4 min-w-[140px] justify-end">
-                      {/* SME Claim Indicator */}
-                      {s.status === 'pending' && s.sme_claimed_at && (
+                      {/* SME/Trainer Claim Indicator */}
+                      {s.status === 'pending' && isSmeClaimed && (
                         <div className="flex items-center gap-1.5 bg-emerald-100 dark:bg-emerald-900/20 px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800">
                           <Shield size={11} className="text-emerald-600 shrink-0" />
                           <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
@@ -215,6 +250,15 @@ const ReviewQueue = () => {
                           </span>
                         </div>
                       )}
+                      {s.status === 'pending' && isTrainerClaimed && (
+                        <div className="flex items-center gap-1.5 bg-blue-100 dark:bg-blue-900/20 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800">
+                          <Shield size={11} className="text-blue-600 shrink-0" />
+                          <span className="text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                            {isTrainerClaimedByMe ? 'Your Review' : `Trainer Review`} · {hoursUntilExpiry(s.trainer_claimed_at)}h
+                          </span>
+                        </div>
+                      )}
+                      
                       <div className="text-right">
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${
                           s.status === 'approved' ? 'bg-emerald-100 text-emerald-700' :
@@ -223,14 +267,39 @@ const ReviewQueue = () => {
                         <p className="text-[10px] text-[#6B7280] mt-1 italic">{timeAgo(s.submitted_at || s.created_at)}</p>
                       </div>
 
-                      {s.status === 'pending' && !s.sme_claimed_at && (
-                        <button
-                          onClick={(e) => { e.stopPropagation(); navigate(`/trainer/review/${s.id}`); }}
-                          className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-[#1877F2] transition-colors"
-                          title="Review Submission"
-                        >
-                          <ChevronRight size={20} />
-                        </button>
+                      {s.status === 'pending' && !isSmeClaimed && (
+                        isTrainerClaimed ? (
+                          isTrainerClaimedByMe ? (
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={(e) => { e.stopPropagation(); handleUnclaim(s.id); }}
+                                disabled={claiming === s.id}
+                                className="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-900/10 text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50 flex items-center gap-1 border border-slate-200 dark:border-slate-700 hover:border-red-100 dark:hover:border-red-900"
+                                title="Unclaim / Release"
+                              >
+                                <RotateCcw size={13} />
+                              </button>
+                              <button
+                                onClick={(e) => { e.stopPropagation(); navigate(`/trainer/review/${s.id}`); }}
+                                className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-[#1877F2] transition-colors"
+                                title="Continue Review"
+                              >
+                                <ChevronRight size={20} />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="w-[36px]" />
+                          )
+                        ) : (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); handleClaim(s.id); }}
+                            disabled={claiming === s.id}
+                            className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-[#1877F2] transition-colors disabled:opacity-50"
+                            title="Start Review"
+                          >
+                            <ChevronRight size={20} />
+                          </button>
+                        )
                       )}
 
                       {/* Expand Arrow Button */}

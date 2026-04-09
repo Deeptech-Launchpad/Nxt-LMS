@@ -270,11 +270,14 @@ exports.createAssessment = async (req, res) => {
 exports.getTrainerPending = async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT s.*, u.name as user_name, u.department, a.title as assessment_title, c.title as course_title, b.name as batch_name
+      SELECT s.*, u.name as user_name, u.department, a.title as assessment_title, c.title as course_title, b.name as batch_name,
+             sme_user.name as sme_claimant_name, trainer_user.name as trainer_claimant_name
       FROM submissions s
       JOIN users u ON s.user_id = u.id
       JOIN assessments a ON s.assessment_id = a.id
       JOIN courses c ON a.course_id = c.id
+      LEFT JOIN users sme_user ON sme_user.id = s.claimed_by_sme_id
+      LEFT JOIN users trainer_user ON trainer_user.id = s.claimed_by_trainer_id
       LEFT JOIN LATERAL (
         SELECT e.batch_id, b.name
         FROM enrollments e
@@ -363,18 +366,24 @@ exports.getSmeQueue = async (req, res) => {
       UPDATE submissions
       SET sme_claimed_at = NULL, claimed_by_sme_id = NULL
       WHERE sme_claimed_at IS NOT NULL
-        AND sme_claimed_at < NOW() - INTERVAL '24 hours'
+        AND sme_claimed_at < NOW() - INTERVAL '24 hours';
+        
+      UPDATE submissions
+      SET trainer_claimed_at = NULL, claimed_by_trainer_id = NULL
+      WHERE trainer_claimed_at IS NOT NULL
+        AND trainer_claimed_at < NOW() - INTERVAL '24 hours';
     `);
 
     const result = await pool.query(`
       SELECT s.*, u.name as user_name, u.department, a.title as assessment_title,
              c.title as course_title, b.name as batch_name,
-             sme_user.name as sme_claimant_name
+             sme_user.name as sme_claimant_name, trainer_user.name as trainer_claimant_name
       FROM submissions s
       JOIN users u ON s.user_id = u.id
       JOIN assessments a ON s.assessment_id = a.id
       JOIN courses c ON a.course_id = c.id
       LEFT JOIN users sme_user ON sme_user.id = s.claimed_by_sme_id
+      LEFT JOIN users trainer_user ON trainer_user.id = s.claimed_by_trainer_id
       LEFT JOIN LATERAL (
         SELECT e.batch_id, b.name
         FROM enrollments e
@@ -437,6 +446,58 @@ exports.unclaimSubmission = async (req, res) => {
   }
 };
 
+// ── Trainer Claim Submission ───────────────────────────────────────────────────
+exports.trainerClaimSubmission = async (req, res) => {
+  const { submissionId } = req.params;
+  const trainerId = req.user.id;
+  try {
+    const check = await pool.query('SELECT trainer_claimed_at, claimed_by_trainer_id, sme_claimed_at FROM submissions WHERE id = $1', [submissionId]);
+    if (!check.rows.length) return res.status(404).json({ message: 'Submission not found' });
+
+    const row = check.rows[0];
+    
+    // Check if claimed by SME
+    if (row.sme_claimed_at) {
+      const smeClaimedHoursAgo = (Date.now() - new Date(row.sme_claimed_at).getTime()) / 3600000;
+      if (smeClaimedHoursAgo < 24) {
+        return res.status(409).json({ message: 'This submission is already claimed by an SME.' });
+      }
+    }
+
+    if (row.trainer_claimed_at && row.claimed_by_trainer_id !== trainerId) {
+      const claimedHoursAgo = (Date.now() - new Date(row.trainer_claimed_at).getTime()) / 3600000;
+      if (claimedHoursAgo < 24) {
+        return res.status(409).json({ message: 'This submission is already claimed by another Trainer.' });
+      }
+    }
+
+    await pool.query(
+      'UPDATE submissions SET trainer_claimed_at = NOW(), claimed_by_trainer_id = $1 WHERE id = $2',
+      [trainerId, submissionId]
+    );
+    res.json({ message: 'Submission claimed successfully by Trainer' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error claiming submission' });
+  }
+};
+
+// ── Trainer Unclaim Submission ─────────────────────────────────────────────────
+exports.trainerUnclaimSubmission = async (req, res) => {
+  const { submissionId } = req.params;
+  const trainerId = req.user.id;
+  try {
+    await pool.query(
+      'UPDATE submissions SET trainer_claimed_at = NULL, claimed_by_trainer_id = NULL WHERE id = $1 AND claimed_by_trainer_id = $2',
+      [submissionId, trainerId]
+    );
+    res.json({ message: 'Trainer claim released' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error releasing Trainer claim' });
+  }
+};
+
 exports.validateSubmission = async (req, res) => {
   const { submissionId } = req.params;
   const { status, feedback, descriptive_scores } = req.body; // status: 'approved' or 'rejected', descriptive_scores: { "qId": marks }
@@ -448,18 +509,19 @@ exports.validateSubmission = async (req, res) => {
 
     // Recalculate final score
     const submissionContent = await client.query(
-      'SELECT user_id, assessment_id, score, answers, sme_claimed_at, claimed_by_sme_id FROM submissions WHERE id = $1',
+      'SELECT user_id, assessment_id, score, answers, sme_claimed_at, claimed_by_sme_id, trainer_claimed_at, claimed_by_trainer_id FROM submissions WHERE id = $1',
       [submissionId]
     );
     if (submissionContent.rows.length === 0) throw new Error('Submission not found');
-    const { user_id: userId, assessment_id: assessmentId, answers, sme_claimed_at, claimed_by_sme_id } = submissionContent.rows[0];
+    const { user_id: userId, assessment_id: assessmentId, answers, sme_claimed_at, claimed_by_sme_id, trainer_claimed_at, claimed_by_trainer_id } = submissionContent.rows[0];
 
     const reviewerRole = req.user.role;
     const reviewerId   = req.user.id;
 
-    // Guard: if SME has an active (non-expired) claim, only that SME may validate
-    const claimActive = sme_claimed_at && ((Date.now() - new Date(sme_claimed_at).getTime()) / 3600000) < 24;
-    if (claimActive) {
+    const smeClaimActive = sme_claimed_at && ((Date.now() - new Date(sme_claimed_at).getTime()) / 3600000) < 24;
+    const trainerClaimActive = trainer_claimed_at && ((Date.now() - new Date(trainer_claimed_at).getTime()) / 3600000) < 24;
+
+    if (smeClaimActive) {
       if (reviewerRole === 'trainer') {
         await client.query('ROLLBACK');
         client.release();
@@ -469,6 +531,19 @@ exports.validateSubmission = async (req, res) => {
         await client.query('ROLLBACK');
         client.release();
         return res.status(403).json({ message: 'This submission was claimed by a different SME.' });
+      }
+    }
+
+    if (trainerClaimActive) {
+      if (reviewerRole === 'sme') {
+        await client.query('ROLLBACK');
+        client.release();
+        return res.status(403).json({ message: 'This submission is currently under Trainer review.' });
+      }
+      if (reviewerRole === 'trainer' && claimed_by_trainer_id !== reviewerId) {
+        await client.query('ROLLBACK');
+        client.release();
+        return res.status(403).json({ message: 'This submission was claimed by a different Trainer.' });
       }
     }
     
