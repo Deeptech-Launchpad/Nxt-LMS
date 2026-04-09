@@ -256,12 +256,17 @@ const UploadModal = ({ onClose, onUploaded }) => {
                   >
                     <input 
                       id={`file-input-${mod.id}`}
-                      type="file" multiple className="hidden"
+                      type="file" 
+                      accept=".pdf,.ppt,.pptx,.mp4,.doc,.docx"
+                      multiple 
+                      className="hidden"
                       onChange={(e) => onFilesSelected(mod.id, e.target.files)}
                     />
                     <UploadCloud size={24} className={`mx-auto mb-2 ${mod.files.length > 0 ? 'text-emerald-500' : 'text-slate-400'}`} />
                     <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                      {mod.files.length > 0 ? `${mod.files.length} Files Selected` : 'Click to upload files for this level'}
+                      {mod.files.length > 0 
+                        ? `${mod.files.length} Files Selected` 
+                        : 'Click to upload files for this level (PDF, PPT, MP4, Word)'}
                     </p>
                   </div>
 
