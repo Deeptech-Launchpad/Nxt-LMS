@@ -282,7 +282,7 @@ const ReviewQueue = () => {
                               </button>
                               <button
                                 onClick={(e) => { e.stopPropagation(); navigate(`/trainer/review/${s.id}`); }}
-                                className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-[#1877F2] transition-colors"
+                                className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900/20 rounded-lg text-[#1877F2] transition-colors"
                                 title="Continue Review"
                               >
                                 <ChevronRight size={20} />
@@ -295,10 +295,11 @@ const ReviewQueue = () => {
                           <button
                             onClick={(e) => { e.stopPropagation(); handleClaim(s.id); }}
                             disabled={claiming === s.id}
-                            className="p-2 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-[#1877F2] transition-colors disabled:opacity-50"
-                            title="Start Review"
+                            className="px-3 py-1.5 bg-[#1877F2] hover:bg-blue-600 text-white rounded-lg text-xs font-bold transition-colors disabled:opacity-50 flex items-center gap-1"
+                            title="Claim & Review"
                           >
-                            <ChevronRight size={20} />
+                            <Shield size={12} />
+                            {claiming === s.id ? 'Claiming...' : 'Claim & Review'}
                           </button>
                         )
                       )}
