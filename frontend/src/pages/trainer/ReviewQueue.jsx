@@ -274,10 +274,11 @@ const ReviewQueue = () => {
                               <button
                                 onClick={(e) => { e.stopPropagation(); handleUnclaim(s.id); }}
                                 disabled={claiming === s.id}
-                                className="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-900/10 text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50 flex items-center gap-1 border border-slate-200 dark:border-slate-700 hover:border-red-100 dark:hover:border-red-900"
+                                className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-900/10 text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 rounded-lg text-[11px] font-bold transition-colors disabled:opacity-50 flex items-center gap-1 border border-slate-200 dark:border-slate-700 hover:border-red-100 dark:hover:border-red-900"
                                 title="Unclaim / Release"
                               >
                                 <RotateCcw size={13} />
+                                {claiming === s.id ? 'Releasing...' : 'Unclaim'}
                               </button>
                               <button
                                 onClick={(e) => { e.stopPropagation(); navigate(`/trainer/review/${s.id}`); }}
