@@ -119,7 +119,12 @@ const UploadModal = ({ onClose, onUploaded }) => {
           
           const lessonFd = new FormData();
           lessonFd.append('title', file.name.replace(/\.[^.]+$/, ''));
-          lessonFd.append('type', file.type.includes('video') ? 'video' : 'pdf');
+          const ext = file.name.split('.').pop().toLowerCase();
+          const lessonType = file.type.includes('video') ? 'video'
+            : ['ppt', 'pptx'].includes(ext) ? 'ppt'
+            : ['doc', 'docx'].includes(ext) ? 'doc'
+            : 'pdf';
+          lessonFd.append('type', lessonType);
           lessonFd.append('order_number', j + 1);
           lessonFd.append('file', file);
 

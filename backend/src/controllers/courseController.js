@@ -20,8 +20,8 @@ exports.uploadCourse = async (req, res) => {
 
     res.status(201).json(result.rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Server error during course upload' });
+    console.error('uploadCourse error:', err.code, err.message, err.detail);
+    res.status(500).json({ message: 'Server error during course upload', detail: err.message });
   }
 };
 
@@ -36,8 +36,8 @@ exports.getCourses = async (req, res) => {
     `);
     res.json(result.rows[0] ? result.rows : []);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Server error fetching courses' });
+    console.error('getCourses error:', err.code, err.message, err.detail);
+    res.status(500).json({ message: 'Server error fetching courses', detail: err.message });
   }
 };
 
