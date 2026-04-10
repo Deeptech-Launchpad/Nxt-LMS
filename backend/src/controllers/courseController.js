@@ -65,15 +65,68 @@ exports.getCourseById = async (req, res) => {
 
 exports.deleteCourse = async (req, res) => {
   const { id } = req.params;
+  const client = await pool.connect();
   try {
-    const result = await pool.query('DELETE FROM courses WHERE id = $1 RETURNING *', [id]);
-    if (result.rows.length === 0) {
+    await client.query('BEGIN');
+
+    // 1. Confirm course exists
+    const courseCheck = await client.query('SELECT id FROM courses WHERE id = $1', [id]);
+    if (courseCheck.rows.length === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ message: 'Course not found' });
     }
+
+    // 2. Get all assessment IDs for this course
+    const assessmentRes = await client.query(
+      'SELECT id FROM assessments WHERE course_id = $1', [id]
+    );
+    const assessmentIds = assessmentRes.rows.map(r => r.id);
+
+    if (assessmentIds.length > 0) {
+      // 3. Get all submission IDs for those assessments
+      const submissionRes = await client.query(
+        'SELECT id FROM submissions WHERE assessment_id = ANY($1)', [assessmentIds]
+      );
+      const submissionIds = submissionRes.rows.map(r => r.id);
+
+      // 4. Delete validation records (depends on submissions)
+      if (submissionIds.length > 0) {
+        await client.query(
+          'DELETE FROM validation WHERE submission_id = ANY($1)', [submissionIds]
+        );
+      }
+
+      // 5. Delete submissions (depends on assessments)
+      await client.query(
+        'DELETE FROM submissions WHERE assessment_id = ANY($1)', [assessmentIds]
+      );
+
+      // 6. Delete questions (depends on assessments — has CASCADE but be explicit)
+      await client.query(
+        'DELETE FROM questions WHERE assessment_id = ANY($1)', [assessmentIds]
+      );
+
+      // 7. Delete assessments
+      await client.query('DELETE FROM assessments WHERE course_id = $1', [id]);
+    }
+
+    // 8. Delete progress records for this course
+    await client.query('DELETE FROM progress WHERE course_id = $1', [id]);
+
+    // 9. Delete extra_courses assignments for this course
+    await client.query('DELETE FROM extra_courses WHERE course_id = $1', [id]);
+
+    // 10. Delete the course (chapters & batch_courses have ON DELETE CASCADE)
+    await client.query('DELETE FROM courses WHERE id = $1', [id]);
+
+    await client.query('COMMIT');
     res.json({ message: 'Course deleted successfully' });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Server error deleting course' });
+    await client.query('ROLLBACK');
+    console.error('deleteCourse error:', err.code, err.message);
+    res.status(500).json({ message: 'Server error deleting course', detail: err.message });
+  } finally {
+    client.release();
   }
 };
 
