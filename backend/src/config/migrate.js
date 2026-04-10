@@ -28,7 +28,7 @@ async function migrate() {
         description TEXT,
         category VARCHAR(255),
         file_url VARCHAR(1000),
-        file_type VARCHAR(50),
+        file_type VARCHAR(255),
         original_name VARCHAR(500),
         duration_minutes INTEGER DEFAULT 0,
         uploaded_by INTEGER REFERENCES users(id),
