@@ -22,8 +22,8 @@ const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:5173',
   'http://72.61.245.208:3000',
-  'http://lms.altiusnxt.com',
-  'https://lms.altiusnxt.com',
+  'http://lms.altiusnxt.tech',
+  'https://lms.altiusnxt.tech',
 ];
 app.use(cors({
   origin: function (origin, callback) {
