@@ -21,7 +21,7 @@ router.put('/chapters/:chapterId/lessons/reorder',authMiddleware, roleGuard('sme
 router.put('/lessons/:lessonId/complete',        authMiddleware, roleGuard('user'), lessonController.completeLesson);
 
 // ── COURSE PROGRESS & STRUCTURE ROUTES ──
-router.get('/courses/:courseId/my-progress',     authMiddleware, roleGuard('user'), lessonController.getCourseProgress);
+router.get('/courses/:courseId/my-progress',     authMiddleware, roleGuard('user', 'sme', 'hr', 'trainer'), lessonController.getCourseProgress);
 router.get('/courses/:courseId/structure',       authMiddleware, lessonController.getCourseStructure);
 
 // ── KNOWLEDGE CHECK ROUTES ──
