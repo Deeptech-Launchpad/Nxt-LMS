@@ -69,10 +69,11 @@ const BatchCreation = ({ editId }) => {
   const fetchUsers = async () => {
     try {
       const res = await api.get('/users');
-      setUsers(res.data);
-      const uniqueDepts = [...new Set(res.data.map(u => (u.department || '').trim()).filter(Boolean))];
-      const uniqueDesigs = [...new Set(res.data.map(u => (u.designation || '').trim()).filter(Boolean))];
-      const uniqueLocs = [...new Set(res.data.map(u => (u.location || '').trim()).filter(Boolean))];
+      const sortedUsers = res.data.sort((a, b) => a.name.localeCompare(b.name));
+      setUsers(sortedUsers);
+      const uniqueDepts = [...new Set(sortedUsers.map(u => (u.department || '').trim()).filter(Boolean))];
+      const uniqueDesigs = [...new Set(sortedUsers.map(u => (u.designation || '').trim()).filter(Boolean))];
+      const uniqueLocs = [...new Set(sortedUsers.map(u => (u.location || '').trim()).filter(Boolean))];
       setDepartments(uniqueDepts.sort());
       setDesignations(uniqueDesigs.sort());
       setLocations(uniqueLocs.sort());
@@ -290,7 +291,7 @@ const BatchCreation = ({ editId }) => {
                       onClick={() => toggleCourse(course)}
                       className={`p-3 rounded-xl border-2 cursor-pointer transition-all ${
                         selectedCourses.find(c => c.id === course.id) 
-                          ? 'border-primary-500 bg-primary-50' 
+                          ? 'border-green-500 bg-green-50' 
                           : 'border-slate-100 hover:border-slate-200 bg-white'
                       }`}
                     >
@@ -376,7 +377,7 @@ const BatchCreation = ({ editId }) => {
                       }}
                       className={`p-3 rounded-xl border-2 cursor-pointer transition-all ${
                         assignedUsers.find(u => u.id === user.id) 
-                          ? 'border-primary-500 bg-primary-50' 
+                          ? 'border-green-500 bg-green-50' 
                           : 'border-slate-100 hover:border-slate-200 bg-white'
                       }`}
                     >
