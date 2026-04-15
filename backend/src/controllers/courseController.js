@@ -116,7 +116,13 @@ exports.deleteCourse = async (req, res) => {
     // 9. Delete extra_courses assignments for this course
     await client.query('DELETE FROM extra_courses WHERE course_id = $1', [id]);
 
-    // 10. Delete the course (chapters & batch_courses have ON DELETE CASCADE)
+    // 10. Delete batch_courses explicitly
+    await client.query('DELETE FROM batch_courses WHERE course_id = $1', [id]);
+
+    // 11. Delete chapters explicitly (knowledge_checks and lessons should CASCADE)
+    await client.query('DELETE FROM chapters WHERE course_id = $1', [id]);
+
+    // 12. Delete the course
     await client.query('DELETE FROM courses WHERE id = $1', [id]);
 
     await client.query('COMMIT');
