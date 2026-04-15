@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import api from '../../api/api';
 import { useToast } from '../../context/ToastContext';
 import ReactPlayer from 'react-player';
@@ -16,6 +16,7 @@ const CourseViewer = () => {
   const { courseId } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [course, setCourse] = useState(null);
@@ -141,7 +142,11 @@ const CourseViewer = () => {
     } catch (err) {
       console.error(err);
       showToast({ type: 'error', message: 'Failed to load course' });
-      navigate('/user/dashboard');
+      const dashboardPath = user?.role === 'sme' ? '/sme/dashboard' 
+                         : user?.role === 'trainer' ? '/trainer/dashboard'
+                         : user?.role === 'hr' ? '/hr/dashboard'
+                         : '/user/dashboard';
+      navigate(dashboardPath);
     } finally {
       setLoading(false);
     }
