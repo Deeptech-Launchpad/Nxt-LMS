@@ -75,8 +75,8 @@ const AppContent = () => {
 
         {/* ── User ── */}
         <Route path="/user/dashboard"    element={<ProtectedRoute allowedRoles={['user']}><UserDashboard /></ProtectedRoute>} />
-        <Route path="/user/course/:courseId"   element={<ProtectedRoute allowedRoles={['user']}><CourseViewer /></ProtectedRoute>} />
-        <Route path="/user/assessment/:id" element={<ProtectedRoute allowedRoles={['user']}><AssessmentQuiz /></ProtectedRoute>} />
+        <Route path="/user/course/:courseId"   element={<ProtectedRoute allowedRoles={['user', 'sme', 'hr', 'trainer']}><CourseViewer /></ProtectedRoute>} />
+        <Route path="/user/assessment/:id" element={<ProtectedRoute allowedRoles={['user', 'sme', 'hr', 'trainer']}><AssessmentQuiz /></ProtectedRoute>} />
         <Route path="/user/certificates" element={<ProtectedRoute allowedRoles={['user']}><Certificates /></ProtectedRoute>} />
         <Route path="/user/profile"      element={<ProtectedRoute allowedRoles={['user']}><UserProfile /></ProtectedRoute>} />
 

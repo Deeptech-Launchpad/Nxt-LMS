@@ -124,6 +124,7 @@ const PreQuizScreen = ({ assessment, questions, attemptInfo, onStart, attempts }
             'You can navigate between questions freely',
             'Unanswered questions count as wrong',
             'Results pending trainer validation after submission',
+            'We will monitor if you done any malpractice like that',
           ].map((rule, i) => (
             <div key={i} className="flex items-start gap-2.5">
               <div className="w-4 h-4 rounded-full bg-[#1877F2]/10 flex items-center justify-center shrink-0 mt-0.5">

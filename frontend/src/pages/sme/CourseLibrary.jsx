@@ -4,7 +4,7 @@ import Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import api from '../../api/api';
 import { useToast } from '../../context/ToastContext';
-import { Upload, Search, MoreVertical, FileText, Video, FileImage, File, BookOpen, X, Layers, UploadCloud, Plus, Trash2 } from 'lucide-react';
+import { Upload, Search, MoreVertical, FileText, Video, FileImage, File, BookOpen, X, Layers, UploadCloud, Plus, Trash2, Eye } from 'lucide-react';
 import { SkeletonCourseCard } from '../../components/SkeletonLoader';
 import { ButtonSpinner } from '../../components/SkeletonLoader';
 
@@ -374,9 +374,10 @@ const CourseCard = ({ course, onManageAssessment, onDelete }) => {
             </button>
             {menuOpen && (
               <div className="absolute right-0 top-7 bg-white dark:bg-[#1A1D27] border border-[#E5E7EB] dark:border-slate-700 rounded-xl shadow-xl z-50 w-44 overflow-hidden">
-                {['Rename', 'Manage Assessment', 'Delete'].map(item => (
+                {['View Course', 'Rename', 'Manage Assessment', 'Delete'].map(item => (
                   <button key={item} onClick={() => {
                         setMenuOpen(false);
+                        if (item === 'View Course') navigate(`/user/course/${course.id}`);
                         if (item === 'Manage Assessment') onManageAssessment(course);
                         if (item === 'Delete') onDelete(course);
                     }}
@@ -406,8 +407,11 @@ const CourseCard = ({ course, onManageAssessment, onDelete }) => {
         </div>
 
         <div className="flex gap-2 mt-4 pt-4 border-t border-[#E5E7EB] dark:border-slate-700">
+          <button onClick={() => navigate(`/user/course/${course.id}`)} className="btn-secondary flex-1 px-0 flex items-center justify-center gap-2 text-[11px]">
+            <Eye size={14} /> View
+          </button>
           <button onClick={() => navigate(`/sme/courses/${course.id}/build`)} className="btn-primary flex-1 text-xs">
-            Manage Course
+            Manage
           </button>
         </div>
       </div>
