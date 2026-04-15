@@ -262,23 +262,34 @@ exports.deleteUser = async (req, res) => {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    // Delete all related records
-    await client.query('DELETE FROM lesson_progress WHERE user_id = $1', [userId]);
+    // Step 1: NULL out FK references in other tables (creator/claimer references)
+    await client.query('UPDATE courses     SET uploaded_by           = NULL WHERE uploaded_by           = $1', [userId]);
+    await client.query('UPDATE batches     SET created_by            = NULL WHERE created_by            = $1', [userId]);
+    await client.query('UPDATE assessments SET created_by            = NULL WHERE created_by            = $1', [userId]);
+    await client.query('UPDATE submissions SET claimed_by_sme_id     = NULL WHERE claimed_by_sme_id     = $1', [userId]);
+    await client.query('UPDATE submissions SET claimed_by_trainer_id = NULL WHERE claimed_by_trainer_id = $1', [userId]);
+    await client.query('UPDATE validation  SET trainer_id            = NULL WHERE trainer_id            = $1', [userId]);
+    await client.query('UPDATE extra_courses SET assigned_by         = NULL WHERE assigned_by           = $1', [userId]);
+
+    // Step 2: Delete the user's own data records
+    await client.query('DELETE FROM lesson_progress          WHERE user_id = $1', [userId]);
     await client.query('DELETE FROM knowledge_check_attempts WHERE user_id = $1', [userId]);
-    await client.query('DELETE FROM notifications WHERE user_id = $1', [userId]);
-    await client.query('DELETE FROM certificates WHERE user_id = $1', [userId]);
-    await client.query('DELETE FROM extra_courses WHERE user_id = $1 OR assigned_by = $1', [userId]);
-    await client.query('DELETE FROM progress WHERE user_id = $1', [userId]);
-    await client.query('DELETE FROM submissions WHERE user_id = $1', [userId]);
-    await client.query('DELETE FROM enrollments WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM notifications            WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM certificates             WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM extra_courses            WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM progress                 WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM submissions              WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM enrollments              WHERE user_id = $1', [userId]);
+
+    // Step 3: Delete the user
     await client.query('DELETE FROM users WHERE id = $1', [userId]);
 
     await client.query('COMMIT');
-    res.json({ message: `User deleted successfully` });
+    res.json({ message: 'User deleted successfully' });
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('❌ Delete user error:', err);
-    res.status(500).json({ message: 'Server error deleting user' });
+    res.status(500).json({ message: 'Server error deleting user', detail: err.message });
   } finally {
     client.release();
   }
