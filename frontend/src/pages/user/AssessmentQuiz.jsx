@@ -102,12 +102,11 @@ const PreQuizScreen = ({ assessment, questions, attemptInfo, onStart, attempts }
         )}
 
         {/* Info grid */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           {[
             { label: 'Questions',     value: `${questions.length}` },
             { label: 'Time Limit',    value: `${assessment?.duration_minutes || 5} min` },
             { label: 'Passing Score', value: '80%' },
-            { label: 'Attempt',       value: `${attemptInfo.attempt} of ${attemptInfo.max}` },
           ].map(item => (
             <div key={item.label} className="bg-[#F5F7FA] dark:bg-slate-800 rounded-xl p-4">
               <p className="text-[28px] font-bold text-[#1A1A2E] dark:text-slate-100 leading-none">{item.value}</p>
@@ -291,7 +290,7 @@ const ResultsScreen = ({ result, assessment, navigate, id }) => {
           <p className={`text-xl font-bold ${isPending ? 'text-blue-500' : passed ? 'text-[#00C896]' : 'text-[#FF4444]'}`}>
             {isPending ? 'Pending' : passed ? 'Passed' : 'Failed'}
           </p>
-          <p className="label-text mt-1">Status</p>
+          <p className="label-text mt-1">Result</p>
         </div>
       </div>
 
