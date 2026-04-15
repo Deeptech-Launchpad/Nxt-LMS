@@ -6,7 +6,7 @@ exports.getUsers = async (req, res) => {
     const result = await pool.query(`
       SELECT id, name, email, role, department, designation, location, is_active, created_at
       FROM users
-      ORDER BY created_at DESC
+      ORDER BY LOWER(name) ASC
     `);
     res.json(result.rows);
   } catch (err) {
