@@ -329,3 +329,34 @@ exports.getBatchDetail = async (req, res) => {
   }
 };
 
+exports.deleteBatch = async (req, res) => {
+  const { batchId } = req.params;
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // 1. Delete related records that don't have ON DELETE CASCADE
+    await client.query('DELETE FROM progress WHERE batch_id = $1', [batchId]);
+    await client.query('DELETE FROM certificates WHERE batch_id = $1', [batchId]);
+    await client.query('DELETE FROM enrollments WHERE batch_id = $1', [batchId]);
+    await client.query('DELETE FROM extra_courses WHERE batch_id = $1', [batchId]);
+
+    // 2. Delete the batch itself (eligibility and batch_courses will cascade)
+    const result = await client.query('DELETE FROM batches WHERE id = $1 RETURNING *', [batchId]);
+
+    if (result.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'Batch not found' });
+    }
+
+    await client.query('COMMIT');
+    res.json({ message: 'Batch deleted successfully' });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('❌ Delete batch error:', err);
+    res.status(500).json({ message: 'Server error deleting batch' });
+  } finally {
+    client.release();
+  }
+};

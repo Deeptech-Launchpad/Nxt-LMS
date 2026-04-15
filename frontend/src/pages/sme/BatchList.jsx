@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../../api/api';
 import { useToast } from '../../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
-import { Layers, Plus, Users, BookOpen, Eye, Edit } from 'lucide-react';
+import { Layers, Plus, Users, BookOpen, Eye, Edit, Trash2 } from 'lucide-react';
 import { SkeletonCard } from '../../components/SkeletonLoader';
 
 const BatchList = () => {
@@ -28,6 +28,24 @@ const BatchList = () => {
   const progressPct = (b) => {
     if (!b.total_courses || !b.completed_courses) return 0;
     return Math.round((b.completed_courses / b.total_courses) * 100);
+  };
+
+  const handleDeleteBatch = async (batchId) => {
+    if (!window.confirm('Are you sure you want to delete this batch? All enrollment and progress data will be permanently removed.')) {
+      return;
+    }
+
+    try {
+      await api.delete(`/batches/${batchId}`);
+      showToast({ type: 'success', message: 'Batch deleted successfully' });
+      setBatches(batches.filter(b => b.id !== batchId));
+    } catch (error) {
+      console.error('Delete error:', error);
+      showToast({ 
+        type: 'error', 
+        message: error.response?.data?.message || 'Failed to delete batch' 
+      });
+    }
   };
 
   return (
@@ -103,6 +121,10 @@ const BatchList = () => {
                   <button onClick={() => navigate(`/sme/batches/${batch.id}/edit`)}
                     className="btn-primary flex-1 text-xs">
                     <Edit size={13} /> Manage
+                  </button>
+                  <button onClick={() => handleDeleteBatch(batch.id)}
+                    className="btn-danger p-2 aspect-square rounded-lg" title="Delete Batch">
+                    <Trash2 size={13} />
                   </button>
                 </div>
               </div>

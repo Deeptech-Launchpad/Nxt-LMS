@@ -10,5 +10,6 @@ router.get('/:batchId',           authMiddleware, batchController.getBatchDetail
 router.put('/:batchId',           authMiddleware, roleGuard('sme'), batchController.updateBatch);
 router.post('/:batchId/courses',  authMiddleware, roleGuard('sme'), batchController.mapCoursesToBatch);
 router.post('/:batchId/enroll',   authMiddleware, roleGuard('sme'), batchController.triggerAutoEnrollment);
+router.delete('/:batchId',         authMiddleware, roleGuard('sme'), batchController.deleteBatch);
 
 module.exports = router;
