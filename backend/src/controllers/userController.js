@@ -278,6 +278,8 @@ exports.deleteUser = async (req, res) => {
     await client.query('DELETE FROM certificates             WHERE user_id = $1', [userId]);
     await client.query('DELETE FROM extra_courses            WHERE user_id = $1', [userId]);
     await client.query('DELETE FROM progress                 WHERE user_id = $1', [userId]);
+    // Delete validation records linked to this user's submissions BEFORE deleting submissions
+    await client.query('DELETE FROM validation WHERE submission_id IN (SELECT id FROM submissions WHERE user_id = $1)', [userId]);
     await client.query('DELETE FROM submissions              WHERE user_id = $1', [userId]);
     await client.query('DELETE FROM enrollments              WHERE user_id = $1', [userId]);
 
