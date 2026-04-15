@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../api/api';
 import { useToast } from '../../context/ToastContext';
-import { Search, UserPlus, Filter, Download, X, ChevronRight, Eye, Loader2 } from 'lucide-react';
+import { Search, UserPlus, Filter, Download, X, ChevronRight, Eye, Loader2, Trash2 } from 'lucide-react';
 import { SkeletonTable } from '../../components/SkeletonLoader';
 import { ButtonSpinner } from '../../components/SkeletonLoader';
 
@@ -150,6 +150,7 @@ const UserManagement = () => {
   const [addModal, setAddModal]     = useState(false);
   const [panelUser, setPanelUser]   = useState(null);
   const [depts, setDepts]           = useState(['All Departments']);
+  const [deletingId, setDeletingId] = useState(null);
 
   const fetchUsers = async () => {
     try {
@@ -167,6 +168,22 @@ const UserManagement = () => {
   };
 
   useEffect(() => { fetchUsers(); }, []);
+
+  const handleDeleteUser = async (user) => {
+    if (!window.confirm(`Are you sure you want to delete "${user.name}"? This will permanently remove all their enrollments, progress, and data.`)) {
+      return;
+    }
+    setDeletingId(user.id);
+    try {
+      await api.delete(`/users/${user.id}`);
+      showToast({ type: 'success', message: `${user.name} has been removed successfully` });
+      setUsers(prev => prev.filter(u => u.id !== user.id));
+    } catch (err) {
+      showToast({ type: 'error', message: err.response?.data?.message || 'Failed to delete user' });
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   // Listen to header search
   useEffect(() => {
@@ -272,12 +289,25 @@ const UserManagement = () => {
                       </td>
                       <td className="px-4 py-3 text-[#6B7280]">{u.location ?? 'Not Set'}</td>
                       <td className="px-4 py-3">
-                        <button
-                          onClick={() => setPanelUser(u)}
-                          className="flex items-center gap-1.5 text-[#1877F2] text-xs font-medium hover:underline"
-                        >
-                          <Eye size={13} /> View
-                        </button>
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() => setPanelUser(u)}
+                            className="flex items-center gap-1.5 text-[#1877F2] text-xs font-medium hover:underline"
+                          >
+                            <Eye size={13} /> View
+                          </button>
+                          <button
+                            onClick={() => handleDeleteUser(u)}
+                            disabled={deletingId === u.id}
+                            className="flex items-center gap-1.5 text-red-500 text-xs font-medium hover:underline disabled:opacity-40"
+                            title="Delete user"
+                          >
+                            {deletingId === u.id
+                              ? <Loader2 size={13} className="animate-spin" />
+                              : <Trash2 size={13} />}
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

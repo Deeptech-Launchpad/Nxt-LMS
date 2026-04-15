@@ -6,6 +6,7 @@ const roleGuard       = require('../middleware/roleGuard');
 
 router.get('/',                 authMiddleware, roleGuard('hr', 'sme'), userController.getUsers);
 router.post('/',                authMiddleware, roleGuard('hr'), userController.createUser);
+router.delete('/:userId',       authMiddleware, roleGuard('hr'), userController.deleteUser);
 router.get('/hr-dashboard',     authMiddleware, roleGuard('hr'), userController.getHRDashboardStats);
 router.get('/recent-activity',  authMiddleware, roleGuard('hr'), userController.getRecentActivity);
 router.get('/reports',          authMiddleware, roleGuard('hr'), userController.getReports);

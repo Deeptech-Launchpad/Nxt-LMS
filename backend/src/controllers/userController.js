@@ -241,3 +241,45 @@ exports.createUser = async (req, res) => {
     res.status(500).json({ message: 'Failed to create user' });
   }
 };
+
+// ── Delete User (HR) ──────────────────────────────────────────────────────────
+exports.deleteUser = async (req, res) => {
+  const { userId } = req.params;
+
+  // Prevent HR from deleting themselves
+  if (parseInt(userId) === req.user.id) {
+    return res.status(400).json({ message: 'You cannot delete your own account' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    // Check user exists
+    const userCheck = await client.query('SELECT id, name, role FROM users WHERE id = $1', [userId]);
+    if (!userCheck.rows.length) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Delete all related records
+    await client.query('DELETE FROM lesson_progress WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM knowledge_check_attempts WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM notifications WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM certificates WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM extra_courses WHERE user_id = $1 OR assigned_by = $1', [userId]);
+    await client.query('DELETE FROM progress WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM submissions WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM enrollments WHERE user_id = $1', [userId]);
+    await client.query('DELETE FROM users WHERE id = $1', [userId]);
+
+    await client.query('COMMIT');
+    res.json({ message: `User deleted successfully` });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('❌ Delete user error:', err);
+    res.status(500).json({ message: 'Server error deleting user' });
+  } finally {
+    client.release();
+  }
+};
