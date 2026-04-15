@@ -197,6 +197,7 @@ const CourseViewer = () => {
   };
 
   const markLessonComplete = async (lessonId) => {
+    if (user?.role !== 'user') return; // Admins/SMEs don't track progress
     if (!progressData) return;
     const c = progressData.chapters.find(ch => ch.lessons.some(l => l.id === lessonId));
     const l = c?.lessons.find(ls => ls.id === lessonId);
@@ -537,6 +538,7 @@ const CourseViewer = () => {
                   lesson={currentLesson} 
                   progress={readProgress} 
                   onVideoProgress={(played) => {
+                    if (user?.role !== 'user') return;
                     if (currentLesson.is_completed) return;
                     const pct = Math.round(played * 100);
                     setReadProgress(pct);
@@ -545,12 +547,14 @@ const CourseViewer = () => {
                     }
                   }} 
                   onScrollComplete={() => {
+                    if (user?.role !== 'user') return;
                     if (!currentLesson.is_completed) {
                       setReadProgress(100);
                       markLessonComplete(currentLesson.id);
                     }
                   }}
                   onScrollProgress={(pct) => {
+                    if (user?.role !== 'user') return;
                     if (!currentLesson.is_completed) {
                       setReadProgress(pct);
                     }
