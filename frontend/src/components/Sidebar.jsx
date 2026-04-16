@@ -111,11 +111,11 @@ const Sidebar = () => {
     >
       {/* Logo Section */}
       <div className={`flex items-center gap-3 px-4 py-5 border-b border-white/5 ${collapsed ? 'justify-center' : ''}`}>
-        <div className="w-9 h-9 bg-[#1877F2] rounded-lg flex items-center justify-center shrink-0">
-          <GraduationCap size={20} className="text-white" />
+        <div className="w-9 h-9 flex items-center justify-center shrink-0">
+          <img src="/logo.png" alt="NXT LMS Logo" className="w-full h-full object-contain" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 10v6M2 10l10-5 10 5-10 5z'/><path d='M6 12v5c3 3 9 3 12 0v-5'/></svg>"; }} />
         </div>
         {!collapsed && (
-          <span className="text-white font-bold text-base tracking-tight whitespace-nowrap">AltiusNXT LMS</span>
+          <span className="text-white font-bold text-base tracking-tight whitespace-nowrap">NXT LMS</span>
         )}
       </div>
 

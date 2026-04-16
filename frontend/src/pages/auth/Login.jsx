@@ -115,10 +115,10 @@ const Login = () => {
       <div className="max-w-md w-full">
         {/* Branding */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-600 rounded-2xl shadow-lg shadow-primary-500/20 mb-4 animate-bounce">
-            <GraduationCap size={40} className="text-white" />
+          <div className="inline-flex items-center justify-center w-24 h-24 mb-4">
+            <img src="/logo.png" alt="NXT LMS Logo" className="w-full h-full object-contain animate-bounce" onError={(e) => { e.target.onerror = null; e.target.src = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 10v6M2 10l10-5 10 5-10 5z'/><path d='M6 12v5c3 3 9 3 12 0v-5'/></svg>"; }} />
           </div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">LMS Training</h1>
+          <h1 className="text-3xl font-bold text-white tracking-tight">NXT LMS</h1>
           <p className="text-slate-400 mt-2">Employee Learning & Development Platform</p>
         </div>
 
