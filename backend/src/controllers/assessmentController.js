@@ -71,7 +71,7 @@ exports.getAssessment = async (req, res) => {
 
   try {
     const assessment = await pool.query(
-      'SELECT id, title, duration_minutes, passing_score, max_attempts, mcq_count, desc_2m_count, desc_5m_count FROM assessments WHERE course_id = $1',
+      'SELECT id, title, duration_minutes, passing_score, max_attempts, mcq_count, desc_2m_count, desc_5m_count, rule_counts FROM assessments WHERE course_id = $1',
       [courseId]
     );
 
@@ -88,15 +88,38 @@ exports.getAssessment = async (req, res) => {
     let questionsData = questions.rows;
 
     if (req.user && req.user.role === 'user') {
-      const mcqs   = questionsData.filter(q => q.type === 'mcq');
-      const desc2m = questionsData.filter(q => q.type === 'descriptive' && q.marks === 2);
-      const desc5m = questionsData.filter(q => q.type === 'descriptive' && q.marks === 5);
+      let finalQuestions = [];
+      const rules = assessmentData.rule_counts || {};
 
-      const finalMcqs   = selectBalanced(mcqs,   assessmentData.mcq_count);
-      const finalDesc2m = selectBalanced(desc2m, assessmentData.desc_2m_count);
-      const finalDesc5m = selectBalanced(desc5m, assessmentData.desc_5m_count);
+      if (Object.keys(rules).length > 0) {
+        // Group questions by type and marks dynamically
+        const grouped = {};
+        questionsData.forEach(q => {
+          const key = `${q.type}-${q.marks}`;
+          if (!grouped[key]) grouped[key] = [];
+          grouped[key].push(q);
+        });
 
-      questionsData = [...finalMcqs, ...finalDesc2m, ...finalDesc5m];
+        // Loop through each group and apply limits from rules
+        Object.keys(grouped).forEach(key => {
+          const limit = rules[key]; // could be null ("All") or a number
+          const selected = selectBalanced(grouped[key], limit);
+          finalQuestions.push(...selected);
+        });
+
+        questionsData = finalQuestions;
+      } else {
+        // Fallback for older courses without dynamic rules
+        const mcqs   = questionsData.filter(q => q.type === 'mcq');
+        const desc2m = questionsData.filter(q => q.type === 'descriptive' && q.marks === 2);
+        const desc5m = questionsData.filter(q => q.type === 'descriptive' && q.marks === 5);
+
+        const finalMcqs   = selectBalanced(mcqs,   assessmentData.mcq_count);
+        const finalDesc2m = selectBalanced(desc2m, assessmentData.desc_2m_count);
+        const finalDesc5m = selectBalanced(desc5m, assessmentData.desc_5m_count);
+
+        questionsData = [...finalMcqs, ...finalDesc2m, ...finalDesc5m];
+      }
 
       // Reassign order_number sequentially for the UI
       questionsData.forEach((q, i) => q.order_number = i + 1);
@@ -134,7 +157,7 @@ exports.getUserAttempts = async (req, res) => {
 exports.createAssessment = async (req, res) => {
 
   const { courseId } = req.params;
-  const { title = 'Course Assessment', duration_minutes = 30, passing_score = 80, max_attempts = 3, questions, mcq_count = null, desc_2m_count = null, desc_5m_count = null } = req.body;
+  const { title = 'Course Assessment', duration_minutes = 30, passing_score = 80, max_attempts = 3, questions, mcq_count = null, desc_2m_count = null, desc_5m_count = null, rule_counts = {} } = req.body;
 
   const client = await pool.connect();
   try {
@@ -148,16 +171,16 @@ exports.createAssessment = async (req, res) => {
       assessmentId = existing.rows[0].id;
       // Update existing assessment
       await client.query(
-        'UPDATE assessments SET title=$1, duration_minutes=$2, passing_score=$3, max_attempts=$4, mcq_count=$5, desc_2m_count=$6, desc_5m_count=$7 WHERE id=$8',
-        [title, duration_minutes, passing_score, max_attempts, mcq_count, desc_2m_count, desc_5m_count, assessmentId]
+        'UPDATE assessments SET title=$1, duration_minutes=$2, passing_score=$3, max_attempts=$4, mcq_count=$5, desc_2m_count=$6, desc_5m_count=$7, rule_counts=$8 WHERE id=$9',
+        [title, duration_minutes, passing_score, max_attempts, mcq_count, desc_2m_count, desc_5m_count, JSON.stringify(rule_counts), assessmentId]
       );
       // Delete old questions
       await client.query('DELETE FROM questions WHERE assessment_id = $1', [assessmentId]);
     } else {
       // Create new assessment
       const newAsses = await client.query(
-        'INSERT INTO assessments (course_id, title, duration_minutes, passing_score, max_attempts, mcq_count, desc_2m_count, desc_5m_count) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id',
-        [courseId, title, duration_minutes, passing_score, max_attempts, mcq_count, desc_2m_count, desc_5m_count]
+        'INSERT INTO assessments (course_id, title, duration_minutes, passing_score, max_attempts, mcq_count, desc_2m_count, desc_5m_count, rule_counts) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id',
+        [courseId, title, duration_minutes, passing_score, max_attempts, mcq_count, desc_2m_count, desc_5m_count, JSON.stringify(rule_counts)]
       );
       assessmentId = newAsses.rows[0].id;
     }
@@ -167,7 +190,7 @@ exports.createAssessment = async (req, res) => {
         const q = questions[i];
         await client.query(
           'INSERT INTO questions (assessment_id, question_text, options, correct_answer, marks, order_number, type, subject) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-          [assessmentId, q.question_text, JSON.stringify(q.options), q.correct_answer, q.marks || 1, i + 1, q.type || 'mcq', q.subject || null]
+          [assessmentId, q.question_text, JSON.stringify(q.options), q.correct_answer, q.marks || 0, i + 1, q.type || 'mcq', q.subject || null]
         );
     }
 

@@ -424,28 +424,23 @@ const AssessmentUploadModal = ({ course, onClose }) => {
   const { showToast } = useToast();
   const [uploading, setUploading] = useState(false);
   
-  // New state for 3-step process
   const [parsedQuestions, setParsedQuestions] = useState(null);
-  const [totalMcq, setTotalMcq] = useState(0);
-  const [totalDesc2m, setTotalDesc2m] = useState(0);
-  const [totalDesc5m, setTotalDesc5m] = useState(0);
+  const [typeMarkCounts, setTypeMarkCounts] = useState({}); // Stores totals for each type-mark
   const [detectedSubjects, setDetectedSubjects] = useState([]);
   
-  // null means "All"
-  const [selectedMcqCount, setSelectedMcqCount] = useState(null);
-  const [selectedDesc2mCount, setSelectedDesc2mCount] = useState(null);
-  const [selectedDesc5mCount, setSelectedDesc5mCount] = useState(null);
+  // Maps a key like "mcq-0.5" -> count. null means "All"
+  const [selectedRuleCounts, setSelectedRuleCounts] = useState({});
 
   const downloadTemplate = () => {
     const csvContent = [
       'Subject,Question,Option A,Option B,Option C,Option D,Correct Answer,Score',
-      'Python,What is Python?,A high-level language,A database,A CSS framework,A hardware tool,A,1',
-      'Python,Which keyword defines a function in Python?,func,def,function,define,B,1',
-      'SQL,What does SQL stand for?,Structured Query Language,Simple Query Logic,Standard Query Lookup,Sequential Query List,A,1',
-      'SQL,Which SQL clause filters rows?,WHERE,HAVING,GROUP BY,ORDER BY,A,1',
-      'Algorithm,What is an algorithm?,Step-by-step procedure,A database,A programming language,A framework,A,1',
-      'Python,Describe Object-Oriented Programming in Python.,,,,,,2',
-      'SQL,Explain the concept of a SQL JOIN with an example.,,,,,,5',
+      'Python,What is Python?,A high-level language,A database,A CSS framework,A hardware tool,A,',
+      'Python,Which keyword defines a function in Python?,func,def,function,define,B,',
+      'SQL,What does SQL stand for?,Structured Query Language,Simple Query Logic,Standard Query Lookup,Sequential Query List,A,',
+      'SQL,Which SQL clause filters rows?,WHERE,HAVING,GROUP BY,ORDER BY,A,',
+      'Algorithm,What is an algorithm?,Step-by-step procedure,A database,A programming language,A framework,A,',
+      'Python,Describe Object-Oriented Programming in Python.,,,,,,',
+      'SQL,Explain the concept of a SQL JOIN with an example.,,,,,,'
     ].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -465,13 +460,16 @@ const AssessmentUploadModal = ({ course, onClose }) => {
           const question_text = (r.Question || r.question || '').trim();
           if (!question_text || question_text.toUpperCase().includes('TOTAL MARKS')) return null;
 
-          const scoreVal = parseInt(r['Score'] || r['score'] || '1', 10);
-          const marks = [2, 5].includes(scoreVal) ? scoreVal : 1;
-          const type = marks > 1 ? 'descriptive' : 'mcq';
-
+          const marks = parseFloat(r['Score'] || r['score'] || '0') || 0;
+          
           const rawOptions = [r['Option A'], r['Option B'], r['Option C'], r['Option D']]
             .map(o => o !== null && o !== undefined ? String(o).trim() : '')
             .filter(Boolean);
+
+          const correctAnswer = String(r['Correct Answer'] || r['correct_answer'] || '').trim();
+          
+          // Determine type based on existence of options and correct answer
+          const type = (rawOptions.length > 0 && correctAnswer) ? 'mcq' : 'descriptive';
 
           // Read the Subject column (case-insensitive fallback)
           const subject = (r['Subject'] || r['subject'] || '').trim() || null;
@@ -479,7 +477,7 @@ const AssessmentUploadModal = ({ course, onClose }) => {
           return {
             question_text,
             options: type === 'descriptive' ? [] : rawOptions,
-            correct_answer: type === 'descriptive' ? '' : String(r['Correct Answer'] || r['correct_answer'] || '').trim(),
+            correct_answer: type === 'descriptive' ? '' : correctAnswer,
             type,
             marks,
             subject,
@@ -488,22 +486,23 @@ const AssessmentUploadModal = ({ course, onClose }) => {
 
         if (questions.length === 0) throw new Error('No valid questions found. Use exact template headers.');
 
-        // Count totals
-        const maxMcq    = questions.filter(q => q.type === 'mcq').length;
-        const maxDesc2m = questions.filter(q => q.type === 'descriptive' && q.marks === 2).length;
-        const maxDesc5m = questions.filter(q => q.type === 'descriptive' && q.marks === 5).length;
+        // Dynamically compute totals
+        const counts = {};
+        questions.forEach(q => {
+          const key = `${q.type}-${q.marks}`;
+          if (!counts[key]) counts[key] = 0;
+          counts[key]++;
+        });
+
+        const initialSelection = {};
+        Object.keys(counts).forEach(k => { initialSelection[k] = counts[k]; });
 
         // Collect unique subjects for display
         const uniqueSubjects = [...new Set(questions.map(q => q.subject).filter(Boolean))];
 
-        setTotalMcq(maxMcq);
-        setTotalDesc2m(maxDesc2m);
-        setTotalDesc5m(maxDesc5m);
+        setTypeMarkCounts(counts);
+        setSelectedRuleCounts(initialSelection);
         setDetectedSubjects(uniqueSubjects);
-
-        setSelectedMcqCount(maxMcq);
-        setSelectedDesc2mCount(maxDesc2m);
-        setSelectedDesc5mCount(maxDesc5m);
 
         setParsedQuestions(questions);
       } catch (err) {
@@ -549,12 +548,18 @@ const AssessmentUploadModal = ({ course, onClose }) => {
   const handleFinalSubmit = async () => {
     setUploading(true);
     try {
+      // Convert state rules to payload (null implies 'All')
+      const finalRules = {};
+      Object.keys(typeMarkCounts).forEach(key => {
+        const selected = selectedRuleCounts[key];
+        const max = typeMarkCounts[key];
+        finalRules[key] = (selected === max || selected === null) ? null : Number(selected);
+      });
+
       await api.post(`/assessments/course/${course.id}`, {
         title: `${course.title} Assessment`,
         questions: parsedQuestions,
-        mcq_count: selectedMcqCount === totalMcq ? null : Number(selectedMcqCount),
-        desc_2m_count: selectedDesc2mCount === totalDesc2m ? null : Number(selectedDesc2mCount),
-        desc_5m_count: selectedDesc5mCount === totalDesc5m ? null : Number(selectedDesc5mCount)
+        rule_counts: finalRules
       });
 
       showToast({ type: 'success', message: 'Assessment configured and randomized auto-scorer ready!' });
@@ -610,7 +615,7 @@ const AssessmentUploadModal = ({ course, onClose }) => {
               <div className="p-5 bg-indigo-50/50 dark:bg-slate-800 rounded-xl border border-indigo-100 dark:border-slate-700">
                 <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-2">Step 3: Configure Randomization</h4>
                 <p className="text-xs text-slate-500 mb-4 leading-relaxed">
-                  You uploaded a total of <strong className="text-indigo-600">{totalMcq} MCQs</strong>, <strong className="text-indigo-600">{totalDesc2m} 2-Mark Descriptive</strong>, and <strong className="text-indigo-600">{totalDesc5m} 5-Mark Descriptive</strong> questions.
+                  You uploaded varying combinations of question types and marks.
                   <br />Select exactly how many questions to randomly pull from this bank for each learner attempt.
                 </p>
 
@@ -628,47 +633,25 @@ const AssessmentUploadModal = ({ course, onClose }) => {
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">MCQs per attempt:</label>
-                    <select 
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
-                      value={selectedMcqCount}
-                      onChange={(e) => setSelectedMcqCount(e.target.value)}
-                    >
-                      {Array.from({ length: totalMcq }, (_, i) => i + 1).map(num => (
-                        <option key={num} value={num}>{num} {num === totalMcq ? '(All)' : ''}</option>
-                      ))}
-                      {totalMcq === 0 && <option value="0">0</option>}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">2-Mark Descriptive:</label>
-                    <select 
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
-                      value={selectedDesc2mCount}
-                      onChange={(e) => setSelectedDesc2mCount(e.target.value)}
-                    >
-                      {Array.from({ length: totalDesc2m }, (_, i) => i + 1).map(num => (
-                        <option key={num} value={num}>{num} {num === totalDesc2m ? '(All)' : ''}</option>
-                      ))}
-                      {totalDesc2m === 0 && <option value="0">0</option>}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">5-Mark Descriptive:</label>
-                    <select 
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
-                      value={selectedDesc5mCount}
-                      onChange={(e) => setSelectedDesc5mCount(e.target.value)}
-                    >
-                      {Array.from({ length: totalDesc5m }, (_, i) => i + 1).map(num => (
-                        <option key={num} value={num}>{num} {num === totalDesc5m ? '(All)' : ''}</option>
-                      ))}
-                      {totalDesc5m === 0 && <option value="0">0</option>}
-                    </select>
-                  </div>
+                  {Object.entries(typeMarkCounts).map(([key, maxCount]) => {
+                    const [type, marks] = key.split('-');
+                    const label = type === 'mcq' ? `${marks}-Mark MCQ` : `${marks}-Mark Descriptive`;
+                    return (
+                      <div key={key} className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300">{label}:</label>
+                        <select 
+                          className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:ring-1 focus:ring-indigo-500 outline-none"
+                          value={selectedRuleCounts[key] ?? ''}
+                          onChange={(e) => setSelectedRuleCounts(p => ({ ...p, [key]: e.target.value }))}
+                        >
+                          {Array.from({ length: maxCount }, (_, i) => i + 1).map(num => (
+                            <option key={num} value={num}>{num} {num === maxCount ? '(All)' : ''}</option>
+                          ))}
+                          {maxCount === 0 && <option value="0">0</option>}
+                        </select>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
