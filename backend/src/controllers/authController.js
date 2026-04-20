@@ -84,6 +84,11 @@ exports.googleLogin = async (req, res) => {
     // 2. Dynamic Role Assignment based on .env
     let assignedRole = getAssignedRole(user.email);
 
+    if (user.role !== assignedRole) {
+      await pool.query('UPDATE users SET role = $1 WHERE id = $2', [assignedRole, user.id]);
+      user.role = assignedRole;
+    }
+
     console.log('Role assigned:', assignedRole);
 
     // 3. Generate JWT
@@ -199,6 +204,11 @@ exports.verifyOtp = async (req, res) => {
     // Dynamic Role Assignment based on .env
     let assignedRole = getAssignedRole(user.email);
 
+    if (user.role !== assignedRole) {
+      await pool.query('UPDATE users SET role = $1 WHERE id = $2', [assignedRole, user.id]);
+      user.role = assignedRole;
+    }
+
     // Generate JWT
     const token = jwt.sign(
       { id: user.id, role: assignedRole, name: user.name, email: user.email },
@@ -242,6 +252,11 @@ exports.login = async (req, res) => {
 
     // Dynamic Role Assignment based on .env
     let assignedRole = getAssignedRole(user.email);
+
+    if (user.role !== assignedRole) {
+      await pool.query('UPDATE users SET role = $1 WHERE id = $2', [assignedRole, user.id]);
+      user.role = assignedRole;
+    }
 
     const token = jwt.sign(
       { id: user.id, role: assignedRole, name: user.name, email: user.email },
