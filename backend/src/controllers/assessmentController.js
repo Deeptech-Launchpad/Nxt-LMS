@@ -157,7 +157,7 @@ exports.getUserAttempts = async (req, res) => {
 exports.createAssessment = async (req, res) => {
 
   const { courseId } = req.params;
-  const { title = 'Course Assessment', duration_minutes = 30, passing_score = 80, max_attempts = 3, questions, mcq_count = null, desc_2m_count = null, desc_5m_count = null, rule_counts = {} } = req.body;
+  const { title = 'Course Assessment', duration_minutes = 45, passing_score = 80, max_attempts = 3, questions, mcq_count = null, desc_2m_count = null, desc_5m_count = null, rule_counts = {} } = req.body;
 
   const client = await pool.connect();
   try {
