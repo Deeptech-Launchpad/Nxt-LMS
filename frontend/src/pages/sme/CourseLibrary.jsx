@@ -562,9 +562,9 @@ const AssessmentUploadModal = ({ course, onClose }) => {
       // Convert state rules to payload (null implies 'All')
       const finalRules = {};
       Object.keys(typeMarkCounts).forEach(key => {
-        const selected = selectedRuleCounts[key];
+        const selected = Number(selectedRuleCounts[key]); // ensure number not string
         const max = typeMarkCounts[key];
-        finalRules[key] = (selected === max || selected === null) ? null : Number(selected);
+        finalRules[key] = (selected === max || selected === 0 || selected === null) ? null : selected;
       });
 
       const totalDurationMinutes = (parseInt(durationHours, 10) || 0) * 60 + (parseInt(durationMinutes, 10) || 0);

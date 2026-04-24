@@ -188,9 +188,9 @@ const SmeReviewAssessment = () => {
 
                const mcqObtained = answeredQuestions
                  .filter(q => q.type === 'mcq')
-                 .reduce((acc, q) => acc + (answers[q.id] === q.correct_answer ? (q.marks || 1) : 0), 0);
-               const mcqTotal = answeredQuestions.filter(q => q.type === 'mcq').reduce((acc, q) => acc + (q.marks || 1), 0);
-               const descTotal = answeredQuestions.filter(q => q.type === 'descriptive').reduce((acc, q) => acc + (q.marks || 1), 0);
+                 .reduce((acc, q) => acc + (answers[q.id] === q.correct_answer ? (parseFloat(q.marks) || 1) : 0), 0);
+               const mcqTotal = answeredQuestions.filter(q => q.type === 'mcq').reduce((acc, q) => acc + (parseFloat(q.marks) || 1), 0);
+               const descTotal = answeredQuestions.filter(q => q.type === 'descriptive').reduce((acc, q) => acc + (parseFloat(q.marks) || 1), 0);
                const descObtained = answeredQuestions.filter(q => q.type === 'descriptive')
                   .reduce((acc, q) => acc + (parseFloat(descriptiveScores[q.id]) || 0), 0);
                const totalPossible = mcqTotal + descTotal;
@@ -204,9 +204,9 @@ const SmeReviewAssessment = () => {
                  const subj = (q.subject && q.subject.trim()) || null;
                  if (!subj) return;
                  if (!subjectMap[subj]) subjectMap[subj] = { obtained: 0, total: 0 };
-                 subjectMap[subj].total += (q.marks || 1);
+                 subjectMap[subj].total += (parseFloat(q.marks) || 1);
                  if (q.type === 'mcq') {
-                   if (answers[q.id] === q.correct_answer) subjectMap[subj].obtained += (q.marks || 1);
+                   if (answers[q.id] === q.correct_answer) subjectMap[subj].obtained += (parseFloat(q.marks) || 1);
                  } else {
                    subjectMap[subj].obtained += (parseFloat(descriptiveScores[q.id]) || 0);
                  }

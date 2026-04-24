@@ -101,8 +101,10 @@ exports.getAssessment = async (req, res) => {
         });
 
         // Loop through each group and apply limits from rules
+        // Skip groups not defined in rules (avoids returning unexpected extra questions)
         Object.keys(grouped).forEach(key => {
-          const limit = rules[key]; // could be null ("All") or a number
+          if (!Object.prototype.hasOwnProperty.call(rules, key)) return; // skip unknown groups
+          const limit = rules[key]; // null = "All", number = limit
           const selected = selectBalanced(grouped[key], limit);
           finalQuestions.push(...selected);
         });
