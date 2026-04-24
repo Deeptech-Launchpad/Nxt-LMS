@@ -126,9 +126,10 @@ const SmeReviewQueue = () => {
           const subj = (q.subject && q.subject.trim()) || null;
           if (!subj) return;
           if (!subjectMap[subj]) subjectMap[subj] = { obtained: 0, total: 0 };
-          subjectMap[subj].total += (q.marks || 1);
+          const qMarks = parseFloat(q.marks) || 1;
+          subjectMap[subj].total += qMarks;
           if (q.type === 'mcq') {
-            if (answers[q.id] === q.correct_answer) subjectMap[subj].obtained += (q.marks || 1);
+            if (answers[q.id] === q.correct_answer) subjectMap[subj].obtained += qMarks;
           } else {
             subjectMap[subj].obtained += (parseFloat(descriptiveScores[q.id]) || 0);
           }
