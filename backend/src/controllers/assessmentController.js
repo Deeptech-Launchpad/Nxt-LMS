@@ -95,7 +95,7 @@ exports.getAssessment = async (req, res) => {
         // Group questions by type and marks dynamically
         const grouped = {};
         questionsData.forEach(q => {
-          const key = `${q.type}-${q.marks}`;
+          const key = `${q.type}-${parseFloat(q.marks)}`;
           if (!grouped[key]) grouped[key] = [];
           grouped[key].push(q);
         });
