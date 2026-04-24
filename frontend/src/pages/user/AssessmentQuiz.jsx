@@ -351,6 +351,7 @@ const AssessmentQuiz = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   const [startTime, setStartTime]     = useState(null);
   const [attempts, setAttempts]       = useState([]);
+  const [showTimeWarning, setShowTimeWarning] = useState(false);
   
   // Anti-cheating state
   const [tabViolations, setTabViolations] = useState(0);
@@ -400,6 +401,10 @@ const AssessmentQuiz = () => {
   useEffect(() => {
     if (phase !== 'quiz') return;
     if (timeLeft <= 0) { handleSubmit(true); return; }
+    // Trigger 5-minute warning exactly once
+    if (timeLeft === 300 && !showTimeWarning) {
+      setShowTimeWarning(true);
+    }
     timerRef.current = setTimeout(() => setTimeLeft(t => t - 1), 1000);
     return () => clearTimeout(timerRef.current);
   }, [timeLeft, phase]);
@@ -515,6 +520,30 @@ const AssessmentQuiz = () => {
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
+      {/* ── 5-Minute Warning Modal ── */}
+      {showTimeWarning && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-orange-900/40 backdrop-blur-md">
+          <div className="bg-white dark:bg-[#1A1D27] rounded-3xl p-8 max-w-sm w-full shadow-2xl space-y-5 text-center border-4 border-orange-400 animate-[scale-in_0.3s_ease]">
+            <div className="w-20 h-20 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center mx-auto text-orange-500">
+              <Clock size={40} />
+            </div>
+            <h2 className="text-2xl font-black text-[#1A1A2E] dark:text-slate-100">5 Minutes Remaining!</h2>
+            <p className="text-slate-600 dark:text-slate-300 font-medium">
+              Your assessment time is almost up. Save your answers now before time runs out.
+            </p>
+            <div className="bg-orange-50 dark:bg-orange-900/20 p-3 rounded-xl text-orange-700 dark:text-orange-300 font-bold border border-orange-200 dark:border-orange-800 text-sm">
+              ⚠️ Unanswered questions will be counted as skipped on auto-submit.
+            </div>
+            <button
+              onClick={() => { setShowTimeWarning(false); handleSubmit(true); }}
+              className="btn-primary w-full py-4 bg-orange-500 hover:bg-orange-600 border-orange-500 text-lg font-bold"
+            >
+              💾 Save Assessment Now
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ── Anti-Cheating Warning Modal ── */}
       {showWarningModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-red-900/40 backdrop-blur-md">

@@ -431,6 +431,10 @@ const AssessmentUploadModal = ({ course, onClose }) => {
   // Maps a key like "mcq-0.5" -> count. null means "All"
   const [selectedRuleCounts, setSelectedRuleCounts] = useState({});
 
+  // SME-defined time limit
+  const [durationHours, setDurationHours] = useState(0);
+  const [durationMinutes, setDurationMins] = useState(30);
+
   const downloadTemplate = () => {
     const csvContent = [
       'Subject,Question,Option A,Option B,Option C,Option D,Correct Answer,Score',
@@ -563,10 +567,13 @@ const AssessmentUploadModal = ({ course, onClose }) => {
         finalRules[key] = (selected === max || selected === null) ? null : Number(selected);
       });
 
+      const totalDurationMinutes = (parseInt(durationHours, 10) || 0) * 60 + (parseInt(durationMinutes, 10) || 0);
+
       await api.post(`/assessments/course/${course.id}`, {
         title: `${course.title} Assessment`,
         questions: parsedQuestions,
-        rule_counts: finalRules
+        rule_counts: finalRules,
+        duration_minutes: totalDurationMinutes > 0 ? totalDurationMinutes : 30,
       });
 
       showToast({ type: 'success', message: 'Assessment configured and randomized auto-scorer ready!' });
@@ -659,6 +666,40 @@ const AssessmentUploadModal = ({ course, onClose }) => {
                       </div>
                     );
                   })}
+                </div>
+
+                {/* Time Limit Picker */}
+                <div className="mt-5 p-4 bg-white dark:bg-slate-900 rounded-xl border border-indigo-100 dark:border-slate-700">
+                  <p className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-3">⏱ Time Limit for Each Attempt:</p>
+                  <div className="flex items-center gap-3">
+                    <div className="flex-1 space-y-1">
+                      <label className="text-[11px] text-slate-500">Hours</label>
+                      <input
+                        type="number" min="0" max="5"
+                        value={durationHours}
+                        onChange={(e) => setDurationHours(Math.max(0, parseInt(e.target.value) || 0))}
+                        className="w-full bg-[#F5F7FA] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-center font-bold focus:ring-1 focus:ring-indigo-500 outline-none"
+                        placeholder="00"
+                      />
+                    </div>
+                    <span className="text-xl font-black text-slate-400 mt-5">:</span>
+                    <div className="flex-1 space-y-1">
+                      <label className="text-[11px] text-slate-500">Minutes</label>
+                      <input
+                        type="number" min="0" max="59"
+                        value={durationMinutes}
+                        onChange={(e) => setDurationMins(Math.min(59, Math.max(0, parseInt(e.target.value) || 0)))}
+                        className="w-full bg-[#F5F7FA] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm text-center font-bold focus:ring-1 focus:ring-indigo-500 outline-none"
+                        placeholder="30"
+                      />
+                    </div>
+                    <div className="flex-1 space-y-1">
+                      <label className="text-[11px] text-slate-500">Total</label>
+                      <div className="w-full bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-lg px-3 py-2 text-sm text-center font-bold text-indigo-700 dark:text-indigo-300">
+                        {((parseInt(durationHours) || 0) * 60) + (parseInt(durationMinutes) || 0)} min
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
