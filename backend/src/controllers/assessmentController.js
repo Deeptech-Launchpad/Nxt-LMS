@@ -248,13 +248,14 @@ exports.createAssessment = async (req, res) => {
 
     let answeredCount = 0;
     questions.rows.forEach(q => {
-      totalPossibleMarks += q.marks;
+      const qMarks = parseFloat(q.marks) || 0;
+      totalPossibleMarks += qMarks;
       const isAnswered = answers && answers[q.id] && answers[q.id].trim() !== "";
       if (isAnswered) answeredCount++;
 
       if (q.type === 'mcq') {
         if (answers && answers[q.id] === q.correct_answer) {
-          mcqObtainedMarks += q.marks;
+          mcqObtainedMarks += qMarks;
         }
       }
     });
@@ -593,10 +594,11 @@ exports.validateSubmission = async (req, res) => {
     let finalObtainedMarks = 0;
 
     questionsData.rows.forEach(q => {
-      totalMarks += q.marks;
+      const qMarks = parseFloat(q.marks) || 0;
+      totalMarks += qMarks;
       if (q.type === 'mcq') {
         if (parsedAnswers[q.id] === q.correct_answer) {
-          finalObtainedMarks += q.marks;
+          finalObtainedMarks += qMarks;
         }
       } else if (q.type === 'descriptive') {
         if (descriptive_scores && descriptive_scores[q.id] !== undefined) {
