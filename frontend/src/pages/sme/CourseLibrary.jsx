@@ -456,6 +456,8 @@ const AssessmentUploadModal = ({ course, onClose }) => {
 
     const handleParsedData = (data) => {
       try {
+        let lastSeenSubject = 'General';
+
         const questions = data.map(r => {
           const question_text = (r.Question || r.question || '').trim();
           if (!question_text || question_text.toUpperCase().includes('TOTAL MARKS')) return null;
@@ -471,8 +473,13 @@ const AssessmentUploadModal = ({ course, onClose }) => {
           // Determine type based on existence of options and correct answer
           const type = (rawOptions.length > 0 && correctAnswer) ? 'mcq' : 'descriptive';
 
-          // Read the Subject column (case-insensitive fallback)
-          const subject = (r['Subject'] || r['subject'] || '').trim() || null;
+          // Read the Subject column and propagate down for merged cells
+          let subject = (r['Subject'] || r['subject'] || '').trim();
+          if (subject) {
+            lastSeenSubject = subject;
+          } else {
+            subject = lastSeenSubject;
+          }
 
           return {
             question_text,
