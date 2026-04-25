@@ -694,13 +694,15 @@ exports.validateSubmission = async (req, res) => {
 
       await sendMail({ to: user.email, ...templates.result_pass(user.name, course_title, score) });
     } else {
-      // Notify HR and User of failure
-      const hrResult = await client.query('SELECT email FROM users WHERE role = \'hr\' LIMIT 1');
-      const hrEmail = hrResult.rows[0]?.email;
-
-      if (hrEmail) {
-        await sendMail({ to: hrEmail, ...templates.hr_alert(user.name, course_title, score, hrEmail) });
+      // Notify all HRs and User of failure
+      const hrResult = await client.query("SELECT email FROM users WHERE role = 'hr'");
+      
+      for (const row of hrResult.rows) {
+        if (row.email) {
+          await sendMail({ to: row.email, ...templates.hr_alert(user.name, course_title, score, row.email) });
+        }
       }
+      
       await sendMail({ to: user.email, ...templates.result_fail(user.name, course_title, score) });
     }
 
