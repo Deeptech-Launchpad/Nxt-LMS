@@ -131,6 +131,7 @@ async function migrate() {
         mcq_count INTEGER,
         desc_2m_count INTEGER,
         desc_5m_count INTEGER,
+        rule_counts JSONB DEFAULT '{}',
         created_by INTEGER REFERENCES users(id),
         created_at TIMESTAMP DEFAULT NOW()
       );
@@ -143,7 +144,7 @@ async function migrate() {
         correct_answer VARCHAR(10),
         type VARCHAR(20) DEFAULT 'mcq',
         subject VARCHAR(255),
-        marks INTEGER DEFAULT 1,
+        marks NUMERIC(5,2) DEFAULT 1,
         order_number INTEGER DEFAULT 0
       );
 

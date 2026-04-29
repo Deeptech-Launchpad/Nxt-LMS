@@ -242,6 +242,43 @@ exports.createUser = async (req, res) => {
   }
 };
 
+// ── Update User (HR) ──────────────────────────────────────────────────────────
+exports.updateUser = async (req, res) => {
+  const { userId } = req.params;
+  const { name, email, role, department, designation, location, is_active } = req.body;
+  
+  try {
+    // Check if email is being changed and if it conflicts with another user
+    if (email) {
+      const existing = await pool.query('SELECT id FROM users WHERE email=$1 AND id != $2', [email, userId]);
+      if (existing.rows.length) return res.status(400).json({ message: 'Email already exists for another user' });
+    }
+
+    const result = await pool.query(
+      `UPDATE users 
+       SET name = COALESCE($1, name),
+           email = COALESCE($2, email),
+           role = COALESCE($3, role),
+           department = COALESCE($4, department),
+           designation = COALESCE($5, designation),
+           location = COALESCE($6, location),
+           is_active = COALESCE($7, is_active)
+       WHERE id = $8
+       RETURNING id, name, email, role, department, designation, location, is_active`,
+      [name, email, role, department, designation, location, is_active, userId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Failed to update user' });
+  }
+};
+
 // ── Delete User (HR) ──────────────────────────────────────────────────────────
 exports.deleteUser = async (req, res) => {
   const { userId } = req.params;

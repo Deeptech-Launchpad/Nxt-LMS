@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../api/api';
 import { useToast } from '../../context/ToastContext';
-import { Search, UserPlus, Filter, Download, X, ChevronRight, Eye, Loader2, Trash2 } from 'lucide-react';
+import { Search, UserPlus, Filter, Download, X, ChevronRight, Eye, Loader2, Trash2, Edit2 } from 'lucide-react';
 import { SkeletonTable } from '../../components/SkeletonLoader';
 import { ButtonSpinner } from '../../components/SkeletonLoader';
 
@@ -97,6 +97,94 @@ const AddEmployeeModal = ({ onClose, onAdded }) => {
   );
 };
 
+// ── Edit Employee Modal ───────────────────────────────────────────────────────
+const EditEmployeeModal = ({ user, onClose, onUpdated }) => {
+  const { showToast } = useToast();
+  const [form, setForm] = useState({
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    department: user.department || '',
+    designation: user.designation || '',
+    location: user.location || '',
+    is_active: user.is_active
+  });
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await api.put(`/users/${user.id}`, form);
+      showToast({ type: 'success', message: `Employee ${form.name} updated successfully!` });
+      onUpdated();
+      onClose();
+    } catch (err) {
+      showToast({ type: 'error', message: err.response?.data?.message || 'Failed to update employee' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const fields = [
+    { label: 'Full Name',    field: 'name',        type: 'text',     placeholder: 'John Doe' },
+    { label: 'Email',        field: 'email',       type: 'email',    placeholder: 'john@company.com' },
+    { label: 'Department',   field: 'department',  type: 'text',     placeholder: 'Engineering' },
+    { label: 'Designation',  field: 'designation', type: 'text',     placeholder: 'Software Engineer' },
+    { label: 'Location',     field: 'location',    type: 'text',     placeholder: 'Chennai' },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm modal-backdrop">
+      <div className="bg-white dark:bg-[#1A1D27] rounded-2xl w-full max-w-lg shadow-2xl modal-content max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between p-5 border-b border-[#E5E7EB] dark:border-slate-700 sticky top-0 bg-white dark:bg-[#1A1D27] z-10">
+          <h3 className="section-title">Edit Employee</h3>
+          <button onClick={onClose}><X size={20} className="text-[#6B7280]" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {fields.map(f => (
+              <div key={f.field}>
+                <label className="label-text mb-1.5 block">{f.label}</label>
+                <input
+                  type={f.type}
+                  className="input-field"
+                  placeholder={f.placeholder}
+                  value={form[f.field]}
+                  onChange={e => setForm(p => ({ ...p, [f.field]: e.target.value }))}
+                  required={['name', 'email'].includes(f.field)}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="label-text mb-1.5 block">Role</label>
+              <select className="input-field" value={form.role} onChange={e => setForm(p => ({ ...p, role: e.target.value }))}>
+                {['user', 'hr', 'sme', 'trainer'].map(r => <option key={r} value={r}>{r.toUpperCase()}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="label-text mb-1.5 block">Status</label>
+              <select className="input-field" value={form.is_active ? 'true' : 'false'} onChange={e => setForm(p => ({ ...p, is_active: e.target.value === 'true' }))}>
+                <option value="true">Active</option>
+                <option value="false">Inactive</option>
+              </select>
+            </div>
+          </div>
+          <div className="flex gap-3 pt-1">
+            <button type="button" onClick={onClose} className="btn-secondary flex-1">Cancel</button>
+            <button type="submit" disabled={saving} className="btn-primary flex-1">
+              {saving ? <ButtonSpinner /> : <Edit2 size={16} />}
+              {saving ? 'Saving…' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
 // ── User Detail Side Panel ────────────────────────────────────────────────────
 const UserPanel = ({ userData, onClose }) => (
   <div className="fixed inset-0 z-40">
@@ -148,6 +236,7 @@ const UserManagement = () => {
   const [deptFilter, setDeptFilter] = useState('All Departments');
   const [roleFilter, setRoleFilter] = useState('All Roles');
   const [addModal, setAddModal]     = useState(false);
+  const [editUser, setEditUser]     = useState(null);
   const [panelUser, setPanelUser]   = useState(null);
   const [depts, setDepts]           = useState(['All Departments']);
   const [deletingId, setDeletingId] = useState(null);
@@ -297,6 +386,12 @@ const UserManagement = () => {
                             <Eye size={13} /> View
                           </button>
                           <button
+                            onClick={() => setEditUser(u)}
+                            className="flex items-center gap-1.5 text-amber-600 text-xs font-medium hover:underline"
+                          >
+                            <Edit2 size={13} /> Edit
+                          </button>
+                          <button
                             onClick={() => handleDeleteUser(u)}
                             disabled={deletingId === u.id}
                             className="flex items-center gap-1.5 text-red-500 text-xs font-medium hover:underline disabled:opacity-40"
@@ -319,6 +414,7 @@ const UserManagement = () => {
       )}
 
       {addModal && <AddEmployeeModal onClose={() => setAddModal(false)} onAdded={fetchUsers} />}
+      {editUser && <EditEmployeeModal user={editUser} onClose={() => setEditUser(null)} onUpdated={fetchUsers} />}
     </div>
   );
 };
