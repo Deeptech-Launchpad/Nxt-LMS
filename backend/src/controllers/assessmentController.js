@@ -639,57 +639,56 @@ exports.validateSubmission = async (req, res) => {
 
     const { course_id, course_title, passing_score, batch_id, batch_name } = courseInfo.rows[0] || {};
 
-    if (!course_id) {
-        throw new Error('Course or Enrollment information not found for this submission');
-    }
-
+    // Note: We no longer throw an error if course_id or batch_id is missing.
+    // This allows SMEs/Trainers to validate submissions for courses not currently in a batch (e.g. tests or independent courses).
+    
     const userResult = await client.query('SELECT name, email FROM users WHERE id = $1', [userId]);
     const user = userResult.rows[0];
 
-    if (status === 'approved' && score >= passing_score) {
-      // Mark course as completed in progress
-      await client.query(
-        `UPDATE progress SET status = 'completed', completed_at = NOW()
-         WHERE user_id = $1 AND course_id = $2 AND batch_id = $3`,
-        [userId, course_id, batch_id]
-      );
-
-      // Unlock next course
-      const nextCourse = await client.query(`
-        SELECT course_id FROM batch_courses
-        WHERE batch_id = $1 AND order_number > (
-          SELECT order_number FROM batch_courses WHERE batch_id = $1 AND course_id = $2
-        )
-        ORDER BY order_number ASC LIMIT 1
-      `, [batch_id, course_id]);
-
-      if (nextCourse.rows.length > 0) {
-        // The record already exists as 'pending' from the initial enrollment.
-        // It will remain in 'New Items' until the user starts it.
-      } else {
-        // All courses completed - generate certificate
-        const cert = await generateCertificate({
-          userName: user.name,
-          batchName: batch_name,
-          completionDate: new Date()
-        });
-
+    if (status === 'approved' && score >= (passing_score || 80)) {
+      // Only update progress and unlock next course if batch_id exists
+      if (batch_id && course_id) {
+        // Mark course as completed in progress
         await client.query(
-          `INSERT INTO certificates (user_id, batch_id, certificate_uuid, file_url)
-           VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
-          [userId, batch_id, cert.certUuid, cert.fileName]
+          `UPDATE progress SET status = 'completed', completed_at = NOW()
+           WHERE user_id = $1 AND course_id = $2 AND batch_id = $3`,
+          [userId, course_id, batch_id]
         );
 
-        // Update enrollment status
-        await client.query(
-          'UPDATE enrollments SET status = \'completed\', completed_at = NOW() WHERE user_id = $1 AND batch_id = $2',
-          [userId, batch_id]
-        );
+        // Unlock next course
+        const nextCourse = await client.query(`
+          SELECT course_id FROM batch_courses
+          WHERE batch_id = $1 AND order_number > (
+            SELECT order_number FROM batch_courses WHERE batch_id = $1 AND course_id = $2
+          )
+          ORDER BY order_number ASC LIMIT 1
+        `, [batch_id, course_id]);
 
-        await sendMail({
-          to: user.email,
-          ...templates.certificate(user.name, batch_name, `${process.env.FRONTEND_URL}/api/certificates/download/${cert.certUuid}`)
-        });
+        if (nextCourse.rows.length === 0) {
+          // All courses completed - generate certificate
+          const cert = await generateCertificate({
+            userName: user.name,
+            batchName: batch_name || 'LMS Training',
+            completionDate: new Date()
+          });
+
+          await client.query(
+            `INSERT INTO certificates (user_id, batch_id, certificate_uuid, file_url)
+             VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+            [userId, batch_id, cert.certUuid, cert.fileName]
+          );
+
+          // Update enrollment status
+          await client.query(
+            'UPDATE enrollments SET status = \'completed\', completed_at = NOW() WHERE user_id = $1 AND batch_id = $2',
+            [userId, batch_id]
+          );
+
+          await sendMail({
+            to: user.email,
+            ...templates.certificate(user.name, batch_name || 'LMS Training', `${process.env.FRONTEND_URL}/api/certificates/download/${cert.certUuid}`)
+          });
+        }
       }
 
       await sendMail({ to: user.email, ...templates.result_pass(user.name, course_title, score) });
