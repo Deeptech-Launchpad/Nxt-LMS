@@ -526,14 +526,13 @@ exports.trainerUnclaimSubmission = async (req, res) => {
 
 exports.validateSubmission = async (req, res) => {
   const { submissionId } = req.params;
-  const { status, feedback, descriptive_scores } = req.body; // status: 'approved' or 'rejected', descriptive_scores: { "qId": marks }
+  const { status, feedback, descriptive_scores } = req.body;
   const trainerId = req.user.id;
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
 
-    // Recalculate final score
     const submissionContent = await client.query(
       'SELECT user_id, assessment_id, score, answers, sme_claimed_at, claimed_by_sme_id, trainer_claimed_at, claimed_by_trainer_id FROM submissions WHERE id = $1',
       [submissionId]
@@ -544,35 +543,31 @@ exports.validateSubmission = async (req, res) => {
     const reviewerRole = req.user.role;
     const reviewerId   = req.user.id;
 
-    const smeClaimActive = sme_claimed_at && ((Date.now() - new Date(sme_claimed_at).getTime()) / 3600000) < 24;
+    const smeClaimActive     = sme_claimed_at     && ((Date.now() - new Date(sme_claimed_at).getTime())     / 3600000) < 24;
     const trainerClaimActive = trainer_claimed_at && ((Date.now() - new Date(trainer_claimed_at).getTime()) / 3600000) < 24;
 
     if (smeClaimActive) {
       if (reviewerRole === 'trainer') {
-        await client.query('ROLLBACK');
-        client.release();
-        return res.status(403).json({ message: 'This submission is currently under SME review. Please wait for the SME to complete grading or for the 24-hour window to expire.' });
+        await client.query('ROLLBACK'); client.release();
+        return res.status(403).json({ message: 'This submission is currently under SME review.' });
       }
       if (reviewerRole === 'sme' && claimed_by_sme_id !== reviewerId) {
-        await client.query('ROLLBACK');
-        client.release();
+        await client.query('ROLLBACK'); client.release();
         return res.status(403).json({ message: 'This submission was claimed by a different SME.' });
       }
     }
 
     if (trainerClaimActive) {
       if (reviewerRole === 'sme') {
-        await client.query('ROLLBACK');
-        client.release();
+        await client.query('ROLLBACK'); client.release();
         return res.status(403).json({ message: 'This submission is currently under Trainer review.' });
       }
       if (reviewerRole === 'trainer' && claimed_by_trainer_id !== reviewerId) {
-        await client.query('ROLLBACK');
-        client.release();
+        await client.query('ROLLBACK'); client.release();
         return res.status(403).json({ message: 'This submission was claimed by a different Trainer.' });
       }
     }
-    
+
     let parsedAnswers = {};
     if (typeof answers === 'string') {
       try { parsedAnswers = JSON.parse(answers); } catch (e) { parsedAnswers = {}; }
@@ -599,9 +594,7 @@ exports.validateSubmission = async (req, res) => {
       const qMarks = parseFloat(q.marks) || 0;
       totalMarks += qMarks;
       if (q.type === 'mcq') {
-        if (parsedAnswers[q.id] === q.correct_answer) {
-          finalObtainedMarks += qMarks;
-        }
+        if (parsedAnswers[q.id] === q.correct_answer) finalObtainedMarks += qMarks;
       } else if (q.type === 'descriptive') {
         if (descriptive_scores && descriptive_scores[q.id] !== undefined) {
           finalObtainedMarks += parseFloat(descriptive_scores[q.id]);
@@ -611,51 +604,54 @@ exports.validateSubmission = async (req, res) => {
 
     const finalScorePercentage = totalMarks > 0 ? (finalObtainedMarks / totalMarks) * 100 : 0;
 
-    // Update submission status, final score, and obtained_marks
-    const submission = await client.query(
-      `UPDATE submissions SET status = $1, score = $2, obtained_marks = $3 WHERE id = $4 RETURNING *`,
+    // Persist the final status and score
+    const updatedSub = await client.query(
+      'UPDATE submissions SET status = $1, score = $2, obtained_marks = $3 WHERE id = $4 RETURNING *',
       [status, finalScorePercentage, finalObtainedMarks, submissionId]
     );
+    const score = updatedSub.rows[0].score;
 
-    const { score } = submission.rows[0];
-
-    // Log validation
+    // Log the validation action
     await client.query(
-      `INSERT INTO validation (submission_id, trainer_id, status, feedback)
-       VALUES ($1, $2, $3, $4)`,
+      'INSERT INTO validation (submission_id, trainer_id, status, feedback) VALUES ($1, $2, $3, $4)',
       [submissionId, trainerId, status, feedback]
     );
 
-    // Get course info
+    // ── FIX: If status is 'rejected', stop here — do NOT send any email ──────
+    // A rejection is an administrative action telling the employee to retake the
+    // assessment. Sending a 0% failure email at this point would be misleading
+    // because no descriptive scores were entered during the reject flow.
+    if (status === 'rejected') {
+      await client.query('COMMIT');
+      return res.json({ message: 'Submission rejected successfully' });
+    }
+
+    // Get course / batch info for approved submissions
     const courseInfo = await client.query(`
       SELECT c.id as course_id, c.title as course_title, a.passing_score, b.id as batch_id, b.name as batch_name
       FROM assessments a
       JOIN courses c ON a.course_id = c.id
-      JOIN batch_courses bc ON c.id = bc.course_id
-      JOIN enrollments e ON bc.batch_id = e.batch_id AND e.user_id = $1
-      JOIN batches b ON e.batch_id = b.id
+      LEFT JOIN batch_courses bc ON c.id = bc.course_id
+      LEFT JOIN enrollments e ON bc.batch_id = e.batch_id AND e.user_id = $1
+      LEFT JOIN batches b ON e.batch_id = b.id
       WHERE a.id = $2
     `, [userId, assessmentId]);
 
     const { course_id, course_title, passing_score, batch_id, batch_name } = courseInfo.rows[0] || {};
 
-    // Note: We no longer throw an error if course_id or batch_id is missing.
-    // This allows SMEs/Trainers to validate submissions for courses not currently in a batch (e.g. tests or independent courses).
-    
+    // Note: batch_id may be null for standalone courses — that is handled gracefully below.
+
     const userResult = await client.query('SELECT name, email FROM users WHERE id = $1', [userId]);
     const user = userResult.rows[0];
 
-    if (status === 'approved' && score >= (passing_score || 80)) {
-      // Only update progress and unlock next course if batch_id exists
+    if (score >= (passing_score || 80)) {
+      // Only update progress / unlock next course if batch context exists
       if (batch_id && course_id) {
-        // Mark course as completed in progress
         await client.query(
-          `UPDATE progress SET status = 'completed', completed_at = NOW()
-           WHERE user_id = $1 AND course_id = $2 AND batch_id = $3`,
+          "UPDATE progress SET status = 'completed', completed_at = NOW() WHERE user_id = $1 AND course_id = $2 AND batch_id = $3",
           [userId, course_id, batch_id]
         );
 
-        // Unlock next course
         const nextCourse = await client.query(`
           SELECT course_id FROM batch_courses
           WHERE batch_id = $1 AND order_number > (
@@ -665,7 +661,7 @@ exports.validateSubmission = async (req, res) => {
         `, [batch_id, course_id]);
 
         if (nextCourse.rows.length === 0) {
-          // All courses completed - generate certificate
+          // All courses completed — generate certificate
           const cert = await generateCertificate({
             userName: user.name,
             batchName: batch_name || 'LMS Training',
@@ -673,14 +669,12 @@ exports.validateSubmission = async (req, res) => {
           });
 
           await client.query(
-            `INSERT INTO certificates (user_id, batch_id, certificate_uuid, file_url)
-             VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+            "INSERT INTO certificates (user_id, batch_id, certificate_uuid, file_url) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
             [userId, batch_id, cert.certUuid, cert.fileName]
           );
 
-          // Update enrollment status
           await client.query(
-            'UPDATE enrollments SET status = \'completed\', completed_at = NOW() WHERE user_id = $1 AND batch_id = $2',
+            "UPDATE enrollments SET status = 'completed', completed_at = NOW() WHERE user_id = $1 AND batch_id = $2",
             [userId, batch_id]
           );
 
@@ -693,15 +687,13 @@ exports.validateSubmission = async (req, res) => {
 
       await sendMail({ to: user.email, ...templates.result_pass(user.name, course_title, score) });
     } else {
-      // Notify all HRs and User of failure
+      // Approved but score is below passing — notify HR and employee
       const hrResult = await client.query("SELECT email FROM users WHERE role = 'hr'");
-      
       for (const row of hrResult.rows) {
         if (row.email) {
           await sendMail({ to: row.email, ...templates.hr_alert(user.name, course_title, score, row.email) });
         }
       }
-      
       await sendMail({ to: user.email, ...templates.result_fail(user.name, course_title, score) });
     }
 
@@ -715,3 +707,4 @@ exports.validateSubmission = async (req, res) => {
     client.release();
   }
 };
+

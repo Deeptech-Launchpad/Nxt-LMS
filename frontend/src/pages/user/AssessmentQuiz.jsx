@@ -607,7 +607,7 @@ const AssessmentQuiz = () => {
               size={64}
               strokeWidth={5}
               trailColor="#E5E7EB"
-              onComplete={() => handleSubmit(true)}
+              onComplete={() => {}}
             >
               {({ remainingTime }) => (
                 <span className={`text-xs font-bold ${remainingTime < 60 ? 'text-[#FF4444]' : remainingTime < 120 ? 'text-[#FF6B35]' : 'text-[#00C896]'}`}>
