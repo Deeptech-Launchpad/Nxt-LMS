@@ -401,10 +401,17 @@ exports.getSmeQueue = async (req, res) => {
     `);
 
     const result = await pool.query(`
-      SELECT s.*, u.name as user_name, u.department, a.title as assessment_title,
-             c.title as course_title, batch_data.name as batch_name,
-             sme_user.name as sme_claimant_name, trainer_user.name as trainer_claimant_name,
-             v.created_at as validated_at
+      SELECT 
+        s.id, s.user_id, s.assessment_id, s.score, s.status, s.submitted_at, s.answers, 
+        s.obtained_marks, s.total_marks, s.mcq_score, s.claimed_by_sme_id, 
+        s.claimed_by_trainer_id, s.sme_claimed_at, s.trainer_claimed_at,
+        u.name as user_name, u.department, 
+        a.title as assessment_title,
+        c.title as course_title, 
+        batch_data.name as batch_name,
+        sme_user.name as sme_claimant_name, 
+        trainer_user.name as trainer_claimant_name,
+        v.validated_at
       FROM submissions s
       JOIN users u ON s.user_id = u.id
       JOIN assessments a ON s.assessment_id = a.id
@@ -412,17 +419,17 @@ exports.getSmeQueue = async (req, res) => {
       LEFT JOIN users sme_user ON sme_user.id = s.claimed_by_sme_id
       LEFT JOIN users trainer_user ON trainer_user.id = s.claimed_by_trainer_id
       LEFT JOIN LATERAL (
-        SELECT created_at FROM validation
+        SELECT created_at as validated_at FROM validation
         WHERE submission_id = s.id
         ORDER BY created_at DESC
         LIMIT 1
       ) v ON true
       LEFT JOIN LATERAL (
-        SELECT e.batch_id, b.name
+        SELECT b.name
         FROM enrollments e
-        JOIN batch_courses bc ON bc.batch_id = e.batch_id AND bc.course_id = c.id
         JOIN batches b ON b.id = e.batch_id
-        WHERE e.user_id = s.user_id
+        JOIN batch_courses bc ON bc.batch_id = b.id
+        WHERE e.user_id = s.user_id AND bc.course_id = c.id
         LIMIT 1
       ) batch_data ON true
       ORDER BY s.submitted_at DESC
