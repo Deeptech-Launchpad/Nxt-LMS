@@ -407,20 +407,20 @@ exports.getSmeQueue = async (req, res) => {
         a.title as assessment_title,
         c.title as course_title,
         (
-          SELECT b.name 
-          FROM enrollments e
-          JOIN batches b ON b.id = e.batch_id
-          JOIN batch_courses bc ON bc.batch_id = b.id
-          WHERE e.user_id = s.user_id AND bc.course_id = c.id
+          SELECT b_inner.name 
+          FROM enrollments e_inner
+          JOIN batches b_inner ON b_inner.id = e_inner.batch_id
+          JOIN batch_courses bc_inner ON bc_inner.batch_id = b_inner.id
+          WHERE e_inner.user_id = s.user_id AND bc_inner.course_id = c.id
           LIMIT 1
         ) as batch_name,
         sme_user.name as sme_claimant_name, 
         trainer_user.name as trainer_claimant_name,
         (
-          SELECT created_at 
-          FROM validation 
-          WHERE submission_id = s.id 
-          ORDER BY created_at DESC 
+          SELECT v_inner.created_at 
+          FROM validation v_inner
+          WHERE v_inner.submission_id = s.id 
+          ORDER BY v_inner.created_at DESC 
           LIMIT 1
         ) as validated_at
       FROM submissions s
