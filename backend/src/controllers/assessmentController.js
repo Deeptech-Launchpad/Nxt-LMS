@@ -424,9 +424,9 @@ exports.getSmeQueue = async (req, res) => {
           LIMIT 1
         ) as validated_at
       FROM submissions s
-      JOIN users u ON s.user_id = u.id
-      JOIN assessments a ON s.assessment_id = a.id
-      JOIN courses c ON a.course_id = c.id
+      LEFT JOIN users u ON s.user_id = u.id
+      LEFT JOIN assessments a ON s.assessment_id = a.id
+      LEFT JOIN courses c ON a.course_id = c.id
       LEFT JOIN users sme_user ON sme_user.id = s.claimed_by_sme_id
       LEFT JOIN users trainer_user ON trainer_user.id = s.claimed_by_trainer_id
       ORDER BY s.submitted_at DESC
