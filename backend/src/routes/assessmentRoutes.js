@@ -15,6 +15,7 @@ router.put('/validate/:submissionId', authMiddleware, roleGuard('trainer', 'sme'
 
 // SME routes
 router.get('/sme/queue', authMiddleware, roleGuard('sme'), assessmentController.getSmeQueue);
+router.get('/sme/stats', authMiddleware, roleGuard('sme'), assessmentController.getSmeStats);
 router.post('/submissions/:submissionId/claim', authMiddleware, roleGuard('sme'), assessmentController.claimSubmission);
 router.post('/submissions/:submissionId/unclaim', authMiddleware, roleGuard('sme'), assessmentController.unclaimSubmission);
 

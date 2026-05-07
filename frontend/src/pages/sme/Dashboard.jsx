@@ -10,13 +10,19 @@ const SMEDashboard = () => {
   const { showToast } = useToast();
   const [batches, setBatches] = useState([]);
   const [courses, setCourses] = useState([]);
+  const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([api.get('/batches'), api.get('/courses')])
-      .then(([batchRes, courseRes]) => {
+    Promise.all([
+      api.get('/batches'), 
+      api.get('/courses'),
+      api.get('/assessments/sme/stats')
+    ])
+      .then(([batchRes, courseRes, statsRes]) => {
         setBatches(batchRes.data);
         setCourses(courseRes.data);
+        setPendingCount(statsRes.data.pending_count || 0);
       })
       .catch(() => showToast({ type: 'error', message: 'Failed to load dashboard data' }))
       .finally(() => setLoading(false));
@@ -52,7 +58,7 @@ const SMEDashboard = () => {
     },
     { 
       title: 'Pending Validation', 
-      value: batches.reduce((a, b) => a + Number(b.pending_validation || 0), 0), 
+      value: pendingCount, 
       borderColor: 'border-l-[#FF4444]', 
       iconBg: 'bg-[#FF4444]', 
       icon: ClipboardCheck, 

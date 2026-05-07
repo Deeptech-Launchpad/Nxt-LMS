@@ -263,7 +263,9 @@ const SmeReviewQueue = () => {
                           s.status === 'approved' ? 'bg-emerald-100 text-emerald-700' :
                           s.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-orange-700'
                         }`}>{s.status}</span>
-                        <p className="text-[10px] text-[#6B7280] mt-1 italic">{timeAgo(s.submitted_at)}</p>
+                        <p className="text-[10px] text-[#6B7280] mt-1 italic">
+                          {s.status === 'pending' ? timeAgo(s.submitted_at) : (s.validated_at ? timeAgo(s.validated_at) : timeAgo(s.submitted_at))}
+                        </p>
                       </div>
 
                       {s.status === 'pending' && (
