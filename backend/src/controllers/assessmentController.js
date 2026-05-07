@@ -402,7 +402,7 @@ exports.getSmeQueue = async (req, res) => {
 
     const result = await pool.query(`
       SELECT s.*, u.name as user_name, u.department, a.title as assessment_title,
-             c.title as course_title, b.name as batch_name,
+             c.title as course_title, batch_data.name as batch_name,
              sme_user.name as sme_claimant_name, trainer_user.name as trainer_claimant_name,
              v.created_at as validated_at
       FROM submissions s
@@ -424,7 +424,7 @@ exports.getSmeQueue = async (req, res) => {
         JOIN batches b ON b.id = e.batch_id
         WHERE e.user_id = s.user_id
         LIMIT 1
-      ) b ON true
+      ) batch_data ON true
       ORDER BY s.submitted_at DESC
     `);
     res.json(result.rows);
