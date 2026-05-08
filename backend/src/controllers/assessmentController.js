@@ -417,10 +417,10 @@ exports.getSmeQueue = async (req, res) => {
         sme_user.name as sme_claimant_name, 
         trainer_user.name as trainer_claimant_name,
         (
-          SELECT v_inner.created_at 
+          SELECT v_inner.validated_at 
           FROM validation v_inner
           WHERE v_inner.submission_id = s.id 
-          ORDER BY v_inner.created_at DESC 
+          ORDER BY v_inner.validated_at DESC 
           LIMIT 1
         ) as validated_at
       FROM submissions s
