@@ -16,6 +16,16 @@ const lessonRoutes = require('./routes/lessonRoutes');
 
 const app = express();
 
+// ─── Security Headers ────────────────────────────────────────────────────────
+// Allow Google Identity Services popup to postMessage back to our window.
+// Without this, the browser blocks the popup with "Cross-Origin-Opener-Policy
+// would block the window.postMessage call" and Google login fails.
+app.use((req, res, next) => {
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('Cross-Origin-Embedder-Policy', 'unsafe-none');
+  next();
+});
+
 // ─── CORS ────────────────────────────────────────────────────────────────────
 // Allow both local development and the live Hostiger server
 const allowedOrigins = [

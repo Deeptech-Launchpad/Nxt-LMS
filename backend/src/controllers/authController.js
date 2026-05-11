@@ -113,7 +113,11 @@ exports.googleLogin = async (req, res) => {
   } catch (err) {
     console.error('❌ GOOGLE AUTH UNEXPECTED ERROR:', err.message);
     console.error('ERROR STACK:', err.stack);
-    res.status(500).json({ message: 'Unexpected server error during Google auth' });
+    res.status(500).json({
+      message: 'Unexpected server error during Google auth',
+      detail: err.message,
+      hint: 'Check that VITE_GOOGLE_CLIENT_ID is set, and that the users table has the department and designation columns (run db migrations).'
+    });
   }
 };
 
