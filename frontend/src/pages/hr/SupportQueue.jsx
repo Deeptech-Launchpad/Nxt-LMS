@@ -25,7 +25,12 @@ const AssignCourseModal = ({ userData, courses, onClose, onSuccess }) => {
     if (!courseId) { showToast({ type: 'error', message: 'Select a course first' }); return; }
     setSaving(true);
     try {
-      await api.post('/courses/assign-extra', { user_id: userData.user_id, course_id: courseId, reason });
+      await api.post('/courses/assign-extra', {
+        userId:   userData.user_id,
+        courseId: Number(courseId),
+        batchId:  userData.batch_id,
+        reason,
+      });
       showToast({ type: 'success', message: 'Support course assigned successfully!' });
       onSuccess(); onClose();
     } catch (err) {
@@ -87,11 +92,41 @@ const SupportQueue = () => {
 
   const fetchData = async () => {
     try {
-      const [queueRes, coursesRes] = await Promise.all([
+      // Source of truth = failed learners (same query the sidebar badge uses)
+      // Enriched with existing extra_courses assignments so we know who is
+      // already being helped vs. who still needs an action.
+      const [reportsRes, assignmentsRes, coursesRes] = await Promise.all([
+        api.get('/users/reports'),
         api.get('/courses/assign-extra'),
         api.get('/courses'),
       ]);
-      setQueue(queueRes.data || []);
+
+      const failed = (reportsRes.data || []).filter(
+        u => u.last_score !== null && parseFloat(u.last_score) < 80
+      );
+
+      // Index assignments by user_id + batch_id so we can merge in O(n)
+      const assignmentByKey = new Map();
+      (assignmentsRes.data || []).forEach(a => {
+        assignmentByKey.set(`${a.user_id}-${a.batch_id}`, a);
+      });
+
+      const merged = failed.map(f => {
+        const a = assignmentByKey.get(`${f.user_id}-${f.batch_id}`);
+        return {
+          user_id:             f.user_id,
+          name:                f.name,
+          department:          f.department,
+          batch_id:            f.batch_id,
+          batch_name:          f.batch_name,
+          last_score:          f.last_score,
+          assignment_id:       a?.id,
+          extra_course_title:  a?.extra_course_title,
+          status:              a?.status,           // 'pending' | 'resolved' | undefined
+        };
+      });
+
+      setQueue(merged);
       setCourses(coursesRes.data || []);
     } catch {
       showToast({ type: 'error', message: 'Failed to load support queue' });
@@ -102,22 +137,20 @@ const SupportQueue = () => {
 
   useEffect(() => { fetchData(); }, []);
 
-  const markResolved = async (id) => {
-    setResolving(id);
+  const markResolved = async (assignmentId) => {
+    setResolving(assignmentId);
     try {
-      // Best-effort: if endpoint exists it will succeed
-      await api.put(`/courses/assign-extra/${id}/resolve`);
+      await api.put(`/courses/assign-extra/${assignmentId}/resolve`);
       showToast({ type: 'success', message: 'Marked as resolved!' });
       fetchData();
     } catch {
-      showToast({ type: 'info', message: 'Manual resolution marked locally' });
-      setQueue(prev => prev.map(q => q.id === id ? { ...q, resolved: true } : q));
+      showToast({ type: 'error', message: 'Failed to mark as resolved' });
     } finally { setResolving(null); }
   };
 
   const filtered = queue.filter(item => {
-    if (filter === 'Pending Action') return !item.resolved;
-    if (filter === 'Resolved')      return item.resolved;
+    if (filter === 'Pending Action') return item.status !== 'resolved';
+    if (filter === 'Resolved')      return item.status === 'resolved';
     return true;
   });
 
@@ -127,8 +160,8 @@ const SupportQueue = () => {
         <div>
           <h1 className="page-title flex items-center gap-2">
             Support Queue
-            {queue.filter(q => !q.resolved).length > 0 && (
-              <span className="badge-red">{queue.filter(q => !q.resolved).length}</span>
+            {queue.filter(q => q.status !== 'resolved').length > 0 && (
+              <span className="badge-red">{queue.filter(q => q.status !== 'resolved').length}</span>
             )}
           </h1>
           <p className="text-[#6B7280] text-sm mt-0.5">Learners who need extra support after failing</p>
@@ -159,51 +192,59 @@ const SupportQueue = () => {
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map(item => (
-            <div key={item.id} className={`card border-l-4 ${item.resolved ? 'border-l-[#00C896]' : 'border-l-[#FF4444]'}`}>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <div className={`w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0 ${item.resolved ? 'bg-[#00C896]' : 'bg-[#FF4444]'}`}>
-                    {item.name?.charAt(0)?.toUpperCase()}
+          {filtered.map(item => {
+            const isResolved = item.status === 'resolved';
+            return (
+              <div
+                key={`${item.user_id}-${item.batch_id}`}
+                className={`card border-l-4 ${isResolved ? 'border-l-[#00C896]' : 'border-l-[#FF4444]'}`}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <div className={`w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0 ${isResolved ? 'bg-[#00C896]' : 'bg-[#FF4444]'}`}>
+                      {item.name?.charAt(0)?.toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#1A1A2E] dark:text-slate-100 truncate">{item.name}</p>
+                      <p className="text-xs text-[#6B7280] truncate">{item.department}</p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-[#1A1A2E] dark:text-slate-100 truncate">{item.name}</p>
-                    <p className="text-xs text-[#6B7280] truncate">{item.department}</p>
+
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-[#6B7280]">Failed Batch</p>
+                    <p className="text-sm font-medium text-[#1A1A2E] dark:text-slate-200 truncate">{item.batch_name}</p>
+                    <span className="badge-red text-[10px] mt-1">{item.last_score}%</span>
                   </div>
-                </div>
 
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-[#6B7280]">Failed Batch</p>
-                  <p className="text-sm font-medium text-[#1A1A2E] dark:text-slate-200 truncate">{item.batch_name}</p>
-                  <span className="badge-red text-[10px] mt-1">{item.last_score}%</span>
-                </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-[#6B7280]">Assigned Course</p>
+                    <p className="text-sm font-medium text-[#1A1A2E] dark:text-slate-200 truncate">
+                      {item.extra_course_title || <span className="text-[#6B7280]">Not assigned yet</span>}
+                    </p>
+                  </div>
 
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-[#6B7280]">Assigned Course</p>
-                  <p className="text-sm font-medium text-[#1A1A2E] dark:text-slate-200 truncate">
-                    {item.extra_course_title || <span className="text-[#6B7280]">Not assigned yet</span>}
-                  </p>
-                </div>
-
-                <div className="flex gap-2 shrink-0">
-                  {!item.resolved && (
-                    <button onClick={() => setAssignModal(item)} className="btn-warning text-xs px-3 py-2">
-                      <ChevronRight size={13} /> Assign
-                    </button>
-                  )}
-                  <button
-                    onClick={() => !item.resolved && markResolved(item.id)}
-                    disabled={item.resolved || resolving === item.id}
-                    className={`text-xs px-3 py-2 rounded-lg font-medium flex items-center gap-1 transition-all
-                      ${item.resolved ? 'bg-emerald-50 text-[#00C896] cursor-default' : 'btn-success'}`}
-                  >
-                    {resolving === item.id ? <ButtonSpinner /> : <CheckCircle2 size={13} />}
-                    {item.resolved ? 'Resolved' : 'Resolve'}
-                  </button>
+                  <div className="flex gap-2 shrink-0">
+                    {!isResolved && (
+                      <button onClick={() => setAssignModal(item)} className="btn-warning text-xs px-3 py-2">
+                        <ChevronRight size={13} /> {item.assignment_id ? 'Reassign' : 'Assign'}
+                      </button>
+                    )}
+                    {item.assignment_id && (
+                      <button
+                        onClick={() => !isResolved && markResolved(item.assignment_id)}
+                        disabled={isResolved || resolving === item.assignment_id}
+                        className={`text-xs px-3 py-2 rounded-lg font-medium flex items-center gap-1 transition-all
+                          ${isResolved ? 'bg-emerald-50 text-[#00C896] cursor-default' : 'btn-success'}`}
+                      >
+                        {resolving === item.assignment_id ? <ButtonSpinner /> : <CheckCircle2 size={13} />}
+                        {isResolved ? 'Resolved' : 'Resolve'}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
