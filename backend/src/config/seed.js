@@ -14,16 +14,27 @@ async function seed() {
     const trainerEmail = (process.env.DEFAULT_TRAINER_EMAIL || 'trainer@lms.com').split(',')[0].trim();
     const userEmail = (process.env.DEFAULT_USER_EMAIL || 'user@lms.com').split(',')[0].trim();
 
-    await client.query(`
-      INSERT INTO users (name, email, password_hash, role, department, designation, location) VALUES
-      ('HR Manager', $2, $1, 'hr', 'Human Resources', 'HR Manager', 'New York'),
-      ('SME Trainer', $3, $1, 'sme', 'Engineering', 'Senior Engineer', 'San Francisco'),
-      ('Lead Trainer', $4, $1, 'trainer', 'Training', 'Lead Trainer', 'Chicago'),
-      ('Learner Alex', $5, $1, 'user', 'IT', 'Junior Developer', 'Austin'),
-      ('Learner Priya', 'user2@lms.com', $1, 'user', 'IT', 'Junior Developer', 'Bangalore'),
-      ('Learner James', 'user3@lms.com', $1, 'user', 'Finance', 'Analyst', 'London')
-      ON CONFLICT (email) DO NOTHING;
-    `, [hash, hrEmail, smeEmail, trainerEmail, userEmail]);
+    // email is no longer UNIQUE (accounts can share a reused email), so this
+    // can't rely on ON CONFLICT (email) anymore — skip rows that already exist.
+    const seedUsers = [
+      { name: 'HR Manager',    email: hrEmail,        role: 'hr',      department: 'Human Resources', designation: 'HR Manager',       location: 'New York' },
+      { name: 'SME Trainer',   email: smeEmail,       role: 'sme',     department: 'Engineering',      designation: 'Senior Engineer',  location: 'San Francisco' },
+      { name: 'Lead Trainer',  email: trainerEmail,   role: 'trainer', department: 'Training',          designation: 'Lead Trainer',     location: 'Chicago' },
+      { name: 'Learner Alex',  email: userEmail,      role: 'user',    department: 'IT',                designation: 'Junior Developer', location: 'Austin' },
+      { name: 'Learner Priya', email: 'user2@lms.com', role: 'user',   department: 'IT',                designation: 'Junior Developer', location: 'Bangalore' },
+      { name: 'Learner James', email: 'user3@lms.com', role: 'user',   department: 'Finance',           designation: 'Analyst',          location: 'London' },
+    ];
+
+    const existing = await client.query(`SELECT email FROM users WHERE email = ANY($1)`, [seedUsers.map(u => u.email)]);
+    const existingEmails = new Set(existing.rows.map(r => r.email));
+
+    for (const u of seedUsers.filter(u => !existingEmails.has(u.email))) {
+      await client.query(
+        `INSERT INTO users (name, email, password_hash, role, department, designation, location)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [u.name, u.email, hash, u.role, u.department, u.designation, u.location]
+      );
+    }
 
     // Seed sample courses
     const smeUserQuery = await client.query(`SELECT id FROM users WHERE email = $1`, [smeEmail]);

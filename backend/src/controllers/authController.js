@@ -67,6 +67,13 @@ exports.googleLogin = async (req, res) => {
 
     // 1. Check if user exists in DB, or create them
     let result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+
+    if (result.rows.length > 1) {
+      return res.status(409).json({
+        message: 'Multiple accounts use this email. Please sign in with your User ID and password instead.'
+      });
+    }
+
     let user = result.rows[0];
 
     if (!user) {
@@ -79,6 +86,10 @@ exports.googleLogin = async (req, res) => {
 
       );
       user = result.rows[0];
+    }
+
+    if (!user.is_active) {
+      return res.status(403).json({ message: 'This account has been deactivated' });
     }
 
     // 2. Dynamic Role Assignment based on .env
@@ -128,6 +139,13 @@ exports.requestOtp = async (req, res) => {
   }
 
   try {
+    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
+    if (existing.rows.length > 1) {
+      return res.status(409).json({
+        message: 'Multiple accounts use this email. Please sign in with your User ID and password instead.'
+      });
+    }
+
     // Generate a 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
@@ -190,19 +208,30 @@ exports.verifyOtp = async (req, res) => {
 
     // Proceed with Login/Registration (similar to Google Auth logic)
     let resultUser = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+
+    if (resultUser.rows.length > 1) {
+      return res.status(409).json({
+        message: 'Multiple accounts use this email. Please sign in with your User ID and password instead.'
+      });
+    }
+
     let user = resultUser.rows[0];
 
     if (!user) {
       console.log('Creating new OTP user:', email);
       // Fallback name if HR hasn't created them
       const name = email.split('@')[0];
-        
+
       const randomPasswordHash = await bcrypt.hash(require('crypto').randomUUID(), 10);
       resultUser = await pool.query(
         'INSERT INTO users (name, email, password_hash, role, department, designation) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
         [name, email, randomPasswordHash, 'user', 'General', 'Employee']
       );
       user = resultUser.rows[0];
+    }
+
+    if (!user.is_active) {
+      return res.status(403).json({ message: 'This account has been deactivated' });
     }
 
     // Dynamic Role Assignment based on .env
@@ -239,14 +268,18 @@ exports.verifyOtp = async (req, res) => {
 };
 
 exports.login = async (req, res) => {
-  const { email, password } = req.body;
+  const { userId, password } = req.body;
 
   try {
-    const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+    const result = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
     const user = result.rows[0];
 
     if (!user) {
       return res.status(401).json({ message: 'Invalid credentials' });
+    }
+
+    if (!user.is_active) {
+      return res.status(403).json({ message: 'This account has been deactivated' });
     }
 
     const isMatch = await bcrypt.compare(password, user.password_hash);

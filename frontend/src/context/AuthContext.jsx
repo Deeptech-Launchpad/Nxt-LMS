@@ -31,8 +31,8 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const login = async (email, password) => {
-    const res = await api.post('/auth/login', { email, password });
+  const login = async (userId, password) => {
+    const res = await api.post('/auth/login', { userId, password });
     const token = res.data.token;
     localStorage.setItem('lms_token', token);
     api.defaults.headers.common['Authorization'] = `Bearer ${token}`;

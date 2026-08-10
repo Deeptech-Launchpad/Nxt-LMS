@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Check, ArrowLeft } from 'lucide-react';
+import { Check, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 
 const SUITE = [
   { name: 'HR',         url: 'https://nxtpeople.altiusnxt.tech' },
@@ -19,20 +19,24 @@ const FEATURES = [
 ];
 
 const Login = () => {
+  const [userId, setUserId]       = useState('');
+  const [password, setPassword]   = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail]         = useState('');
   const [otp, setOtp]             = useState('');
-  const [step, setStep]           = useState('EMAIL'); // 'EMAIL' or 'OTP'
+  const [step, setStep]           = useState('ID'); // 'ID', 'EMAIL' or 'OTP'
   const [error, setError]         = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage]     = useState('');
   const googleInitialized         = useRef(false);
   const handleGoogleResponseRef   = useRef(null);
 
-  const { googleLogin, requestOtp, verifyOtp } = useAuth();
+  const { login, googleLogin, requestOtp, verifyOtp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   // ── Google Identity Services init ──────────────────────────────────────
+  // Initializes the SDK once (safe to call repeatedly, guarded by the ref).
   const initializeGoogleSignIn = useCallback(() => {
     /* global google */
     if (!window.google || googleInitialized.current) return;
@@ -44,17 +48,6 @@ const Login = () => {
         if (handleGoogleResponseRef.current) handleGoogleResponseRef.current(response);
       },
     });
-
-    const btnEl = document.getElementById('googleSignInButton');
-    if (btnEl) {
-      google.accounts.id.renderButton(btnEl, {
-        theme: 'outline',
-        size: 'large',
-        width: 360,
-        text: 'continue_with',
-        shape: 'rectangular',
-      });
-    }
   }, []);
 
   useEffect(() => {
@@ -68,6 +61,37 @@ const Login = () => {
       }
     }
   }, [initializeGoogleSignIn]);
+
+  // Renders the button into its container whenever that container is actually
+  // in the DOM — i.e. whenever the user is on the 'EMAIL' step. The container
+  // doesn't exist on the default 'ID' step, so this can't run at mount time.
+  useEffect(() => {
+    if (step !== 'EMAIL') return;
+
+    const renderButton = () => {
+      initializeGoogleSignIn();
+      const btnEl = document.getElementById('googleSignInButton');
+      if (window.google && btnEl) {
+        google.accounts.id.renderButton(btnEl, {
+          theme: 'outline',
+          size: 'large',
+          width: 360,
+          text: 'continue_with',
+          shape: 'rectangular',
+        });
+      }
+    };
+
+    if (window.google) {
+      renderButton();
+    } else {
+      const scriptEl = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+      if (scriptEl) {
+        scriptEl.addEventListener('load', renderButton);
+        return () => scriptEl.removeEventListener('load', renderButton);
+      }
+    }
+  }, [step, initializeGoogleSignIn]);
 
   // ── Handlers ───────────────────────────────────────────────────────────
   const handleGoogleResponse = async (response) => {
@@ -87,6 +111,27 @@ const Login = () => {
   useEffect(() => {
     handleGoogleResponseRef.current = handleGoogleResponse;
   });
+
+  const handleIdLogin = async (e) => {
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
+    try {
+      const user = await login(userId, password);
+      const from = location.state?.from?.pathname || `/${user.role}/dashboard`;
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(err.response?.data?.message || 'Invalid User ID or password');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const goToEmailStep = () => {
+    setStep('EMAIL');
+    setError('');
+    setMessage('');
+  };
 
   const handleRequestOtp = async (e) => {
     e.preventDefault();
@@ -121,6 +166,13 @@ const Login = () => {
 
   const resetToEmail = () => {
     setStep('EMAIL');
+    setOtp('');
+    setError('');
+    setMessage('');
+  };
+
+  const resetToId = () => {
+    setStep('ID');
     setOtp('');
     setError('');
     setMessage('');
@@ -204,7 +256,7 @@ const Login = () => {
         <div className="w-full max-w-[440px] bg-white rounded-[20px] px-11 py-10"
              style={{ boxShadow: '0 8px 32px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.04)' }}>
 
-          {step === 'EMAIL' ? (
+          {step === 'ID' ? (
             <>
               {/* App badge */}
               <div className="w-12 h-12 rounded-[13px] flex items-center justify-center mb-3"
@@ -214,6 +266,116 @@ const Login = () => {
 
               <h1 className="text-[26px] font-bold tracking-tight mb-1" style={{ color: '#0f172a' }}>
                 Sign In
+              </h1>
+              <p className="text-sm mb-7" style={{ color: '#64748b' }}>
+                Access AltiusNxt LMS
+              </p>
+
+              {/* ── User ID + Password login ── */}
+              <form onSubmit={handleIdLogin} className="flex flex-col gap-4" noValidate>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="userId" className="text-[13px] font-semibold" style={{ color: '#334155' }}>
+                    User ID
+                  </label>
+                  <input
+                    id="userId"
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={userId}
+                    onChange={(e) => setUserId(e.target.value)}
+                    placeholder="e.g. 345"
+                    autoComplete="username"
+                    className="w-full px-3.5 py-2.5 rounded-[10px] text-sm bg-white outline-none transition-all"
+                    style={{ border: '1.5px solid #e2e8f0', color: '#0f172a' }}
+                    onFocus={(e) => { e.target.style.borderColor = '#e63329'; e.target.style.boxShadow = '0 0 0 3px rgba(230,51,41,0.10)'; }}
+                    onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="password" className="text-[13px] font-semibold" style={{ color: '#334155' }}>
+                    Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      autoComplete="current-password"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-[10px] text-sm bg-white outline-none transition-all"
+                      style={{ border: '1.5px solid #e2e8f0', color: '#0f172a' }}
+                      onFocus={(e) => { e.target.style.borderColor = '#e63329'; e.target.style.boxShadow = '0 0 0 3px rgba(230,51,41,0.10)'; }}
+                      onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; e.target.style.boxShadow = 'none'; }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(s => !s)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2"
+                      style={{ color: '#94a3b8' }}
+                      tabIndex={-1}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+
+                {error && (
+                  <p className="text-[13px] px-3 py-2 rounded-lg"
+                     style={{ color: '#e63329', background: 'rgba(230,51,41,0.06)' }}>
+                    {error}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full py-3 rounded-[10px] text-white text-[15px] font-semibold flex items-center justify-center gap-2 min-h-[46px] disabled:opacity-70 disabled:cursor-not-allowed transition-all"
+                  style={{ background: isLoading ? '#e63329' : '#e63329' }}
+                  onMouseEnter={(e) => { if (!isLoading) { e.currentTarget.style.background = '#c0271e'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(230,51,41,0.35)'; } }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = '#e63329'; e.currentTarget.style.boxShadow = 'none'; }}
+                >
+                  {isLoading ? (
+                    <span className="w-[18px] h-[18px] border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  ) : 'Sign In'}
+                </button>
+              </form>
+
+              <button
+                type="button"
+                onClick={goToEmailStep}
+                className="text-[13px] font-medium bg-transparent border-0 cursor-pointer w-full text-center mt-5 transition-colors"
+                style={{ color: '#64748b' }}
+              >
+                Sign in with email instead →
+              </button>
+            </>
+          ) : step === 'EMAIL' ? (
+            <>
+              {/* Back to User ID login */}
+              <button
+                type="button"
+                onClick={resetToId}
+                className="inline-flex items-center gap-1.5 text-[13px] font-medium mb-5 bg-transparent border-0 cursor-pointer transition-colors"
+                style={{ color: '#64748b' }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = '#1c1c2e'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = '#64748b'; }}
+              >
+                <ArrowLeft size={14} strokeWidth={2.5} />
+                <span className="font-semibold" style={{ color: '#334155' }}>Back to User ID login</span>
+              </button>
+
+              {/* App badge */}
+              <div className="w-12 h-12 rounded-[13px] flex items-center justify-center mb-3"
+                   style={{ background: '#0284c7' }}>
+                <span className="text-white text-xs font-bold tracking-wide">LMS</span>
+              </div>
+
+              <h1 className="text-[26px] font-bold tracking-tight mb-1" style={{ color: '#0f172a' }}>
+                Sign In with Email
               </h1>
               <p className="text-sm mb-7" style={{ color: '#64748b' }}>
                 Access AltiusNxt LMS

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import api from '../../api/api';
 import { useToast } from '../../context/ToastContext';
-import { Search, UserPlus, Filter, Download, X, ChevronRight, Eye, Loader2, Trash2, Edit2 } from 'lucide-react';
+import { Search, UserPlus, Filter, Download, X, ChevronRight, Eye, EyeOff, Loader2, Trash2, Edit2, Copy, Check, CheckCircle2 } from 'lucide-react';
 import { SkeletonTable } from '../../components/SkeletonLoader';
 import { ButtonSpinner } from '../../components/SkeletonLoader';
 
@@ -26,24 +26,37 @@ function exportToCSV(data, filename) {
 }
 
 // ── Add Employee Modal ────────────────────────────────────────────────────────
-const AddEmployeeModal = ({ onClose, onAdded }) => {
+const AddEmployeeModal = ({ onClose, onAdded, users }) => {
   const { showToast } = useToast();
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'user', department: '', designation: '', location: '' });
   const [saving, setSaving] = useState(false);
+  const [created, setCreated] = useState(null); // { id, deactivated_accounts } once creation succeeds
+  const [copied, setCopied] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const emailMatches = form.email
+    ? (users || []).filter(u => u.email.toLowerCase() === form.email.toLowerCase())
+    : [];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await api.post('/users', form);
-      showToast({ type: 'success', message: `Employee ${form.name} added successfully!` });
+      const res = await api.post('/users', form);
+      const { id, deactivated_accounts } = res.data;
+      setCreated({ id, deactivated_accounts });
       onAdded();
-      onClose();
     } catch (err) {
       showToast({ type: 'error', message: err.response?.data?.message || 'Failed to add employee' });
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCopyId = () => {
+    navigator.clipboard.writeText(String(created.id));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const fields = [
@@ -63,33 +76,92 @@ const AddEmployeeModal = ({ onClose, onAdded }) => {
           <button onClick={onClose}><X size={20} className="text-[#6B7280]" /></button>
         </div>
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          {created && (
+            <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 px-4 py-3 space-y-2">
+              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+                <CheckCircle2 size={16} />
+                <span className="text-sm font-semibold">Employee created — share this User ID with {form.name}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs uppercase tracking-wide text-[#6B7280]">User ID</div>
+                  <div className="text-2xl font-bold">{created.id}</div>
+                </div>
+                <button type="button" onClick={handleCopyId} className="btn-secondary flex items-center gap-1.5">
+                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              {created.deactivated_accounts?.length > 0 && (
+                <p className="text-xs pt-1 text-amber-700 dark:text-amber-400">
+                  Previous account(s) on this email were deactivated as part of this handover:{' '}
+                  {created.deactivated_accounts.map(u => `${u.name} (ID ${u.id})`).join(', ')}.
+                </p>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {fields.map(f => (
               <div key={f.field}>
                 <label className="label-text mb-1.5 block">{f.label}</label>
-                <input
-                  type={f.type}
-                  className="input-field"
-                  placeholder={f.placeholder}
-                  value={form[f.field]}
-                  onChange={e => setForm(p => ({ ...p, [f.field]: e.target.value }))}
-                  required={['name', 'email', 'password'].includes(f.field)}
-                />
+                {f.field === 'password' ? (
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      className="input-field w-full pr-10"
+                      placeholder={f.placeholder}
+                      value={form.password}
+                      onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
+                      required
+                      disabled={!!created}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(s => !s)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280]"
+                      tabIndex={-1}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                ) : (
+                  <input
+                    type={f.type}
+                    className="input-field"
+                    placeholder={f.placeholder}
+                    value={form[f.field]}
+                    onChange={e => setForm(p => ({ ...p, [f.field]: e.target.value }))}
+                    required={['name', 'email'].includes(f.field)}
+                    disabled={!!created}
+                  />
+                )}
               </div>
             ))}
           </div>
+          {!created && emailMatches.length > 0 && (
+            <p className="text-xs px-3 py-2 rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400">
+              This email is currently used by: {emailMatches.map(u => `${u.name} (ID ${u.id}, ${u.is_active ? 'Active' : 'Inactive'})`).join(', ')}.
+              {' '}Creating this employee will hand the email over and deactivate the active account above.
+            </p>
+          )}
           <div>
             <label className="label-text mb-1.5 block">Role</label>
-            <select className="input-field" value={form.role} onChange={e => setForm(p => ({ ...p, role: e.target.value }))}>
+            <select className="input-field" value={form.role} onChange={e => setForm(p => ({ ...p, role: e.target.value }))} disabled={!!created}>
               {['user', 'hr', 'sme', 'trainer'].map(r => <option key={r} value={r}>{r.toUpperCase()}</option>)}
             </select>
           </div>
           <div className="flex gap-3 pt-1">
-            <button type="button" onClick={onClose} className="btn-secondary flex-1">Cancel</button>
-            <button type="submit" disabled={saving} className="btn-primary flex-1">
-              {saving ? <ButtonSpinner /> : <UserPlus size={16} />}
-              {saving ? 'Adding…' : 'Add Employee'}
-            </button>
+            {created ? (
+              <button type="button" onClick={onClose} className="btn-primary flex-1">Done</button>
+            ) : (
+              <>
+                <button type="button" onClick={onClose} className="btn-secondary flex-1">Cancel</button>
+                <button type="submit" disabled={saving} className="btn-primary flex-1">
+                  {saving ? <ButtonSpinner /> : <UserPlus size={16} />}
+                  {saving ? 'Adding…' : 'Add Employee'}
+                </button>
+              </>
+            )}
           </div>
         </form>
       </div>
@@ -413,7 +485,7 @@ const UserManagement = () => {
         </div>
       )}
 
-      {addModal && <AddEmployeeModal onClose={() => setAddModal(false)} onAdded={fetchUsers} />}
+      {addModal && <AddEmployeeModal onClose={() => setAddModal(false)} onAdded={fetchUsers} users={users} />}
       {editUser && <EditEmployeeModal user={editUser} onClose={() => setEditUser(null)} onUpdated={fetchUsers} />}
     </div>
   );

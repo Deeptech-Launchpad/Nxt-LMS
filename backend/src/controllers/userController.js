@@ -226,19 +226,37 @@ exports.changePassword = async (req, res) => {
 // ── Create User (HR) ──────────────────────────────────────────────────────────
 exports.createUser = async (req, res) => {
   const { name, email, password, role, department, designation, location } = req.body;
+  const client = await pool.connect();
   try {
-    const existing = await pool.query('SELECT id FROM users WHERE email=$1', [email]);
-    if (existing.rows.length) return res.status(400).json({ message: 'Email already exists' });
+    await client.query('BEGIN');
+
+    // Deactivate any account(s) currently active on this email — a handover,
+    // not a duplicate. The old account and its history/certificates are kept,
+    // just retired so login/OTP/Google no longer resolve to it.
+    const deactivated = await client.query(
+      `UPDATE users SET is_active = false WHERE email = $1 AND is_active = true
+       RETURNING id, name`,
+      [email]
+    );
+
     const hash = await bcrypt.hash(password, 10);
-    const result = await pool.query(
+    const result = await client.query(
       `INSERT INTO users (name, email, password_hash, role, department, designation, location, is_active)
        VALUES ($1,$2,$3,$4,$5,$6,$7,true) RETURNING id, name, email, role, department, designation`,
       [name, email, hash, role || 'user', department, designation, location]
     );
-    res.status(201).json(result.rows[0]);
+
+    await client.query('COMMIT');
+    res.status(201).json({
+      ...result.rows[0],
+      deactivated_accounts: deactivated.rows
+    });
   } catch (err) {
+    await client.query('ROLLBACK');
     console.error(err);
     res.status(500).json({ message: 'Failed to create user' });
+  } finally {
+    client.release();
   }
 };
 
