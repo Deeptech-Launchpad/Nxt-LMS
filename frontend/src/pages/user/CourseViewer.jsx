@@ -888,6 +888,53 @@ const LessonRenderer = ({ lesson, progress, onVideoProgress, onScrollComplete, o
     );
   }
 
+  if (lesson.type === 'ppt' || lesson.type === 'doc') {
+    const officeViewerUrl = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fullUrl)}`;
+    return (
+      <div ref={containerRef} style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column', background: '#ffffff', overflow: 'hidden' }}>
+        <div style={{ padding: '8px 20px', background: '#ffffff', borderBottom: '1px solid #E5E7EB' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ flex: 1, height: '6px', background: '#E5E7EB', borderRadius: '3px', overflow: 'hidden' }}>
+              <div style={{
+                height: '100%',
+                width: `${progress}%`,
+                background: progress >= 100 ? '#00C896' : '#1877F2',
+                borderRadius: '3px',
+                transition: 'width 0.5s ease, background 0.3s'
+              }} />
+            </div>
+            <span style={{
+              fontSize: '12px',
+              fontWeight: '500',
+              color: progress >= 100 ? '#00C896' : '#1877F2',
+              minWidth: '36px'
+            }}>
+              {progress >= 100 ? '✓ Done' : `${Math.round(progress)}%`}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between bg-white px-4 py-3 border-b border-slate-200 shrink-0">
+          <div className="flex items-center gap-2">
+            <FileText size={16} className="text-blue-600" />
+            <span className="text-[14px] font-semibold text-slate-800">{lesson.title}</span>
+          </div>
+          <a href={fullUrl} target="_blank" rel="noopener noreferrer" className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors" title="Open in New Tab">
+            <ExternalLink size={16} />
+          </a>
+        </div>
+
+        <iframe
+          title="Document Viewer"
+          src={officeViewerUrl}
+          style={{ width: '100%', height: 'calc(100vh - 180px)', border: 'none', background: '#ffffff', display: 'block' }}
+        />
+
+        <div ref={bottomMarkerRef} className="h-4 w-full bg-white shrink-0" />
+      </div>
+    );
+  }
+
   if (lesson.type === 'text') {
     return (
       <div ref={containerRef} className="w-full h-full flex flex-col min-h-[500px]">
